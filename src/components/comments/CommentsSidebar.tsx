@@ -1,0 +1,69 @@
+"use client";
+
+import { CommentThread } from "./CommentThread";
+import type { Comment } from "@/types";
+
+interface CommentsSidebarProps {
+  comments: Comment[];
+  repo: string;
+  path: string;
+  ref_: string;
+  currentUid: string | null;
+  focusedCommentId: string | null;
+  onFocusComment: (id: string) => void;
+}
+
+export function CommentsSidebar({
+  comments,
+  repo,
+  path,
+  ref_,
+  currentUid,
+  focusedCommentId,
+  onFocusComment,
+}: CommentsSidebarProps) {
+  const rootComments = comments.filter((c) => !c.parentId);
+  const replies = comments.filter((c) => !!c.parentId);
+  const activeCount = rootComments.filter((c) => !c.resolved).length;
+
+  return (
+    <aside className="hidden md:flex flex-col w-80 border-l border-gray-200 bg-gray-50 h-full">
+      {/* Header */}
+      <div className="px-4 py-3 border-b border-gray-200 bg-white">
+        <h2 className="text-sm font-semibold text-gray-700">
+          Comments
+          {activeCount > 0 && (
+            <span className="ml-2 bg-blue-100 text-blue-700 rounded-full px-2 py-0.5 text-xs">
+              {activeCount}
+            </span>
+          )}
+        </h2>
+      </div>
+
+      {/* Comment list */}
+      <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+        {rootComments.length === 0 ? (
+          <p className="text-sm text-gray-400 text-center mt-8">
+            No comments yet.
+            <br />
+            Select text to add one.
+          </p>
+        ) : (
+          rootComments.map((comment) => (
+            <CommentThread
+              key={comment.id}
+              comment={comment}
+              replies={replies.filter((r) => r.parentId === comment.id)}
+              repo={repo}
+              path={path}
+              ref_={ref_}
+              currentUid={currentUid}
+              focused={focusedCommentId === comment.id}
+              onFocus={() => onFocusComment(comment.id)}
+            />
+          ))
+        )}
+      </div>
+    </aside>
+  );
+}

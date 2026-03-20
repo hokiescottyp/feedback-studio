@@ -1,0 +1,52 @@
+export interface AnchorData {
+  anchorText: string;
+  anchorBefore: string;
+  anchorAfter: string;
+}
+
+export interface Comment {
+  id: string;
+  documentId: string;
+  authorName: string;
+  authorAvatar: string | null;
+  authorUid: string;
+  anchorText: string;
+  anchorBefore: string;
+  anchorAfter: string;
+  body: string;
+  parentId: string | null;
+  resolved: boolean;
+  anchorLost?: boolean;
+  createdAt: string; // ISO string
+  updatedAt: string;
+}
+
+export interface DocumentMeta {
+  id: string;
+  repoOwner: string;
+  repoName: string;
+  filePath: string;
+  ref: string;
+  fileSha: string | null;
+}
+
+export interface ReviewerSession {
+  uid: string;
+  displayName: string;
+}
+
+export interface RequestUser {
+  uid: string;
+  displayName: string;
+  avatarUrl: string | null;
+  isGitHubUser: boolean;
+  accessToken?: string; // GitHub OAuth token (developer only)
+}
+
+export interface ExportOptions {
+  repo: string;        // "owner/name"
+  path: string;
+  ref: string;
+  mode: "file" | "pr";
+  targetPath?: string; // override output path
+}

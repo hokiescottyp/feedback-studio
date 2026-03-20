@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Prevent iOS scroll bounce causing layout issues */
+html {
+  overflow-x: hidden;
+}
+
+/* Smooth scrolling for anchor links */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Better mark highlight styling */
+mark[data-comment-id] {
+  border-radius: 2px;
+  padding: 1px 0;
+}
