@@ -1,0 +1,81 @@
+import { NextRequest, NextResponse } from "next/server";
+import { adminDb } from "@/lib/firebase-admin";
+import { getRequestUser } from "@/lib/get-request-user";
+
+interface Params {
+  params: { id: string };
+}
+
+export async function PATCH(req: NextRequest, { params }: Params) {
+  const user = await getRequestUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = params;
+  const body = await req.json();
+  const { commentBody, resolved, documentId } = body;
+
+  if (!documentId) {
+    return NextResponse.json({ error: "documentId is required" }, { status: 400 });
+  }
+
+  const commentRef = adminDb
+    .collection("documents")
+    .doc(documentId)
+    .collection("comments")
+    .doc(id);
+
+  const snap = await commentRef.get();
+  if (!snap.exists) {
+    return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+  }
+
+  const data = snap.data()!;
+
+  // Body edits: author only
+  if (commentBody !== undefined && data.authorUid !== user.uid) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const updates: Record<string, unknown> = { updatedAt: new Date() };
+  if (commentBody !== undefined) updates.body = commentBody.trim();
+  if (resolved !== undefined) updates.resolved = Boolean(resolved);
+
+  await commentRef.update(updates);
+
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(req: NextRequest, { params }: Params) {
+  const user = await getRequestUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = params;
+  const { searchParams } = new URL(req.url);
+  const documentId = searchParams.get("documentId");
+
+  if (!documentId) {
+    return NextResponse.json({ error: "documentId is required" }, { status: 400 });
+  }
+
+  const commentRef = adminDb
+    .collection("documents")
+    .doc(documentId)
+    .collection("comments")
+    .doc(id);
+
+  const snap = await commentRef.get();
+  if (!snap.exists) {
+    return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+  }
+
+  if (snap.data()!.authorUid !== user.uid) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  await commentRef.delete();
+  return NextResponse.json({ ok: true });
+}

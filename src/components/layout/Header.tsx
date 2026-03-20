@@ -1,0 +1,120 @@
+"use client";
+
+import { signIn, signOut, useSession } from "next-auth/react";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Toast, useToast } from "@/components/ui/Toast";
+
+interface HeaderProps {
+  repo?: string;
+  path?: string;
+  ref_?: string;
+  reviewerName?: string;
+}
+
+export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps) {
+  const { data: session } = useSession();
+  const { toast, show: showToast, dismiss: dismissToast } = useToast();
+  const [exporting, setExporting] = useState(false);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+
+  const handleExport = async (mode: "file" | "pr") => {
+    if (!repo || !path) return;
+    setExporting(true);
+    setShowExportMenu(false);
+    try {
+      const res = await fetch("/api/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repo, path, ref: ref_, mode }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error ?? "Export failed", "error");
+        return;
+      }
+      showToast(
+        mode === "file" ? "File saved to GitHub!" : "Pull request opened!",
+        "success"
+      );
+      setTimeout(() => window.open(data.url, "_blank"), 500);
+    } catch {
+      showToast("Export failed", "error");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const displayName = session?.user?.name ?? reviewerName;
+
+  return (
+    <header className="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 h-14 flex items-center justify-between gap-4">
+      {/* Left: brand + doc title */}
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="font-semibold text-gray-800 text-sm shrink-0">
+          markdown-docs
+        </span>
+        {repo && path && (
+          <>
+            <span className="text-gray-300">/</span>
+            <span className="text-sm text-gray-500 truncate">
+              {repo}/{path}
+            </span>
+          </>
+        )}
+      </div>
+
+      {/* Right: actions */}
+      <div className="flex items-center gap-2 shrink-0">
+        {displayName && (
+          <span className="text-xs text-gray-500 hidden sm:block">
+            {displayName}
+          </span>
+        )}
+
+        {/* Export button (developer only — needs GitHub session) */}
+        {session && repo && path && (
+          <div className="relative">
+            <Button
+              size="sm"
+              onClick={() => setShowExportMenu((v) => !v)}
+              disabled={exporting}
+            >
+              {exporting ? "Saving…" : "Save to GitHub"}
+            </Button>
+            {showExportMenu && (
+              <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-44 z-50">
+                <button
+                  className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50"
+                  onClick={() => handleExport("file")}
+                >
+                  Commit file directly
+                </button>
+                <button
+                  className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50"
+                  onClick={() => handleExport("pr")}
+                >
+                  Open a Pull Request
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {session ? (
+          <Button variant="ghost" size="sm" onClick={() => signOut()}>
+            Sign out
+          </Button>
+        ) : (
+          <Button variant="secondary" size="sm" onClick={() => signIn("github")}>
+            Sign in with GitHub
+          </Button>
+        )}
+      </div>
+
+      {toast && (
+        <Toast message={toast.message} type={toast.type} onDismiss={dismissToast} />
+      )}
+    </header>
+  );
+}

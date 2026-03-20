@@ -1,0 +1,95 @@
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import { Button } from "@/components/ui/Button";
+import type { AnchorData } from "@/types";
+
+interface CommentFormProps {
+  anchor: AnchorData | null;
+  repo: string;
+  path: string;
+  ref_: string;
+  parentId?: string;
+  onSubmitted: () => void;
+  onCancel: () => void;
+}
+
+export function CommentForm({
+  anchor,
+  repo,
+  path,
+  ref_,
+  parentId,
+  onSubmitted,
+  onCancel,
+}: CommentFormProps) {
+  const [body, setBody] = useState("");
+  const [saving, setSaving] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    textareaRef.current?.focus();
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!body.trim()) return;
+
+    setSaving(true);
+    try {
+      const res = await fetch("/api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          repo,
+          path,
+          ref: ref_,
+          anchorText: anchor?.anchorText ?? "",
+          anchorBefore: anchor?.anchorBefore ?? "",
+          anchorAfter: anchor?.anchorAfter ?? "",
+          commentBody: body,
+          parentId: parentId ?? null,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.error ?? "Failed to save comment");
+        return;
+      }
+
+      setBody("");
+      onSubmitted();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+      {anchor?.anchorText && !parentId && (
+        <p className="text-xs text-gray-500 italic truncate">
+          On: &ldquo;{anchor.anchorText}&rdquo;
+        </p>
+      )}
+      <textarea
+        ref={textareaRef}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        placeholder={parentId ? "Reply…" : "Add a comment…"}
+        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+        rows={3}
+        style={{ fontSize: "16px" }} // Prevent iOS auto-zoom
+        required
+      />
+      <div className="flex gap-2 justify-end">
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" size="sm" disabled={saving || !body.trim()}>
+          {saving ? "Saving…" : "Comment"}
+        </Button>
+      </div>
+    </form>
+  );
+}
