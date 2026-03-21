@@ -9,7 +9,8 @@ export function makeDocumentId(
   ref: string
 ): string {
   const key = `${repoOwner}/${repoName}:${filePath}:${ref}`;
-  return Buffer.from(key).toString("base64url");
+  // btoa works in both Node.js 18+ and browsers; Buffer.toString("base64url") is Node-only
+  return btoa(key).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
 
 export function parseRepoParam(repo: string): { owner: string; name: string } | null {
