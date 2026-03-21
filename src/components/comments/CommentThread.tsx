@@ -17,6 +17,7 @@ interface CommentThreadProps {
   onFocus: () => void;
   onCommentSubmitted?: () => void;
   onCommentDeleted?: (id: string) => void;
+  onCommentUpdated?: (id: string, body: string) => void;
 }
 
 function formatDate(iso: string) {
@@ -44,6 +45,7 @@ export function CommentThread({
   onFocus,
   onCommentSubmitted,
   onCommentDeleted,
+  onCommentUpdated,
 }: CommentThreadProps) {
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -94,6 +96,7 @@ export function CommentThread({
         setEditError(err.error ?? "Failed to save");
         return;
       }
+      onCommentUpdated?.(comment.id, editBody.trim());
       setEditing(false);
     } catch {
       setEditError("Network error — please try again");
