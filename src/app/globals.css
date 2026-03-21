@@ -12,8 +12,42 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Better mark highlight styling */
+/* Comment highlight marks */
 mark[data-comment-id] {
   border-radius: 2px;
   padding: 1px 0;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  /* unselected: dull tan, low saturation */
+  background-color: rgba(188, 163, 122, 0.35);
+}
+mark[data-comment-id]:hover {
+  background-color: rgba(168, 143, 102, 0.5);
+}
+mark[data-comment-id][data-focused="true"] {
+  /* selected: same hue, noticeably darker/richer */
+  background-color: rgba(160, 128, 78, 0.6);
+}
+mark[data-comment-id][data-focused="true"]:hover {
+  background-color: rgba(140, 110, 62, 0.72);
+}
+mark[data-comment-id][data-pending="true"] {
+  background-color: rgba(147, 197, 253, 0.5); /* blue-200 equivalent */
+}
+
+/* Dark mode */
+.dark mark[data-comment-id] {
+  background-color: rgba(140, 115, 75, 0.35);
+}
+.dark mark[data-comment-id]:hover {
+  background-color: rgba(155, 128, 85, 0.48);
+}
+.dark mark[data-comment-id][data-focused="true"] {
+  background-color: rgba(168, 138, 88, 0.55);
+}
+.dark mark[data-comment-id][data-focused="true"]:hover {
+  background-color: rgba(182, 150, 98, 0.65);
+}
+.dark mark[data-comment-id][data-pending="true"] {
+  background-color: rgba(59, 130, 246, 0.3);
 }

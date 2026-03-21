@@ -28,26 +28,24 @@ export function applyHighlights(
     }
   }
 
-  // Apply a temporary blue highlight for the in-progress comment
+  // Apply a temporary highlight for the in-progress comment
   if (pendingAnchor?.anchorText) {
-    highlightAnchor(container, pendingAnchor, "__pending__", "bg-blue-200 rounded-sm");
+    highlightAnchor(container, pendingAnchor, "__pending__", false, true);
   }
 }
 
 function highlightComment(container: HTMLElement, comment: Comment, focused: boolean): void {
   const { anchorText, anchorBefore, anchorAfter, id } = comment;
   if (!anchorText || !id) return;
-  const cls = focused
-    ? "bg-stone-400/70 dark:bg-stone-500/60 cursor-pointer rounded-sm transition-colors hover:bg-stone-500/70 dark:hover:bg-stone-400/60"
-    : "bg-stone-200/80 dark:bg-stone-700/50 cursor-pointer rounded-sm transition-colors hover:bg-stone-300/80 dark:hover:bg-stone-600/50";
-  highlightAnchor(container, { anchorText, anchorBefore, anchorAfter }, id, cls);
+  highlightAnchor(container, { anchorText, anchorBefore, anchorAfter }, id, focused, false);
 }
 
 function highlightAnchor(
   container: HTMLElement,
   anchor: { anchorText: string; anchorBefore: string; anchorAfter: string },
   commentId: string,
-  className: string
+  focused: boolean,
+  pending: boolean
 ): void {
   const { anchorText, anchorBefore, anchorAfter } = anchor;
 
@@ -101,7 +99,8 @@ function highlightAnchor(
 
     const mark = document.createElement("mark");
     mark.dataset.commentId = commentId;
-    mark.className = className;
+    if (focused) mark.dataset.focused = "true";
+    if (pending) mark.dataset.pending = "true";
     mark.textContent = highlighted;
 
     const parent = node.parentNode!;
