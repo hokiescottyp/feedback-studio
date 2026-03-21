@@ -55,8 +55,14 @@ export function CommentForm({
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        setError(err.error ?? "Failed to save comment");
+        let message = `Error ${res.status}`;
+        try {
+          const err = await res.json();
+          message = err.error ?? message;
+        } catch {
+          // non-JSON error body
+        }
+        setError(message);
         return;
       }
 

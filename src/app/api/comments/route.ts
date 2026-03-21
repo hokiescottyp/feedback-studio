@@ -64,59 +64,65 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await getRequestUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  try {
+    const user = await getRequestUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  const body = await req.json();
-  const { repo, path, ref = "HEAD", anchorText, anchorBefore, anchorAfter, commentBody, parentId } =
-    body;
+    const body = await req.json();
+    const { repo, path, ref = "HEAD", anchorText, anchorBefore, anchorAfter, commentBody, parentId } =
+      body;
 
-  if (!repo || !path || !commentBody?.trim()) {
-    return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-  }
+    if (!repo || !path || !commentBody?.trim()) {
+      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
 
-  const parsed = parseRepoParam(repo);
-  if (!parsed) {
-    return NextResponse.json({ error: "Invalid repo" }, { status: 400 });
-  }
+    const parsed = parseRepoParam(repo);
+    if (!parsed) {
+      return NextResponse.json({ error: "Invalid repo" }, { status: 400 });
+    }
 
-  const documentId = makeDocumentId(parsed.owner, parsed.name, path, ref);
+    const documentId = makeDocumentId(parsed.owner, parsed.name, path, ref);
 
-  // Ensure the document record exists
-  const docRef = adminDb.collection("documents").doc(documentId);
-  const docSnap = await docRef.get();
-  if (!docSnap.exists) {
-    await docRef.set({
-      repoOwner: parsed.owner,
-      repoName: parsed.name,
-      filePath: path,
-      ref,
-      fileSha: null,
+    // Ensure the document record exists
+    const docRef = adminDb.collection("documents").doc(documentId);
+    const docSnap = await docRef.get();
+    if (!docSnap.exists) {
+      await docRef.set({
+        repoOwner: parsed.owner,
+        repoName: parsed.name,
+        filePath: path,
+        ref,
+        fileSha: null,
+        createdAt: new Date(),
+      });
+    }
+
+    // Create the comment
+    const commentRef = await docRef.collection("comments").add({
+      documentId,
+      authorName: user.displayName,
+      authorAvatar: user.avatarUrl,
+      authorUid: user.uid,
+      anchorText: anchorText ?? "",
+      anchorBefore: anchorBefore ?? "",
+      anchorAfter: anchorAfter ?? "",
+      body: commentBody.trim(),
+      parentId: parentId ?? null,
+      resolved: false,
       createdAt: new Date(),
+      updatedAt: new Date(),
     });
+
+    const created = await commentRef.get();
+    return NextResponse.json(
+      { comment: toComment(commentRef.id, created.data()!) },
+      { status: 201 }
+    );
+  } catch (err) {
+    console.error("POST /api/comments error:", err);
+    const message = err instanceof Error ? err.message : "Internal server error";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
-
-  // Create the comment
-  const commentRef = await docRef.collection("comments").add({
-    documentId,
-    authorName: user.displayName,
-    authorAvatar: user.avatarUrl,
-    authorUid: user.uid,
-    anchorText: anchorText ?? "",
-    anchorBefore: anchorBefore ?? "",
-    anchorAfter: anchorAfter ?? "",
-    body: commentBody.trim(),
-    parentId: parentId ?? null,
-    resolved: false,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
-
-  const created = await commentRef.get();
-  return NextResponse.json(
-    { comment: toComment(commentRef.id, created.data()!) },
-    { status: 201 }
-  );
 }
