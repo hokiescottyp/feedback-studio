@@ -113,7 +113,7 @@ export function CommentThread({
     <div
       className={`border rounded-lg p-3 transition-colors cursor-pointer ${
         focused
-          ? "border-blue-400 bg-blue-50 dark:bg-blue-950/40 dark:border-blue-500"
+          ? "border-stone-400 dark:border-stone-500 bg-stone-100 dark:bg-stone-800/60"
           : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
       }`}
       onClick={onFocus}
