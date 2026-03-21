@@ -16,6 +16,7 @@ interface CommentThreadProps {
   focused: boolean;
   onFocus: () => void;
   onCommentSubmitted?: () => void;
+  onCommentDeleted?: (id: string) => void;
 }
 
 function formatDate(iso: string) {
@@ -42,6 +43,7 @@ export function CommentThread({
   focused,
   onFocus,
   onCommentSubmitted,
+  onCommentDeleted,
 }: CommentThreadProps) {
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -66,11 +68,12 @@ export function CommentThread({
   const handleDelete = async () => {
     if (!confirm("Delete this comment?")) return;
     setDeleting(true);
-    await fetch(
+    const res = await fetch(
       `/api/comments/${comment.id}?documentId=${encodeURIComponent(comment.documentId)}`,
       { method: "DELETE" }
     );
     setDeleting(false);
+    if (res.ok) onCommentDeleted?.(comment.id);
   };
 
   const handleEditSave = async () => {

@@ -16,6 +16,7 @@ interface CommentsSidebarProps {
   pendingAnchor?: AnchorData | null;
   onCommentSubmitted?: () => void;
   onCommentCancel?: () => void;
+  onCommentDeleted?: (id: string) => void;
 }
 
 export function CommentsSidebar({
@@ -30,6 +31,7 @@ export function CommentsSidebar({
   pendingAnchor,
   onCommentSubmitted,
   onCommentCancel,
+  onCommentDeleted,
 }: CommentsSidebarProps) {
   const rootComments = comments.filter((c) => !c.parentId);
   const replies = comments.filter((c) => !!c.parentId);
@@ -85,6 +87,7 @@ export function CommentsSidebar({
               focused={focusedCommentId === comment.id}
               onFocus={() => onFocusComment(comment.id)}
               onCommentSubmitted={onCommentSubmitted}
+              onCommentDeleted={onCommentDeleted}
             />
           ))
         )}
