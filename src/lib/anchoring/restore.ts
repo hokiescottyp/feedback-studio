@@ -38,8 +38,8 @@ function highlightComment(container: HTMLElement, comment: Comment, focused: boo
   const { anchorText, anchorBefore, anchorAfter, id } = comment;
   if (!anchorText || !id) return;
   const cls = focused
-    ? "bg-amber-400 cursor-pointer rounded-sm transition-colors hover:bg-amber-500"
-    : "bg-amber-200 cursor-pointer rounded-sm transition-colors hover:bg-amber-300";
+    ? "bg-stone-400/70 dark:bg-stone-500/60 cursor-pointer rounded-sm transition-colors hover:bg-stone-500/70 dark:hover:bg-stone-400/60"
+    : "bg-stone-200/80 dark:bg-stone-700/50 cursor-pointer rounded-sm transition-colors hover:bg-stone-300/80 dark:hover:bg-stone-600/50";
   highlightAnchor(container, { anchorText, anchorBefore, anchorAfter }, id, cls);
 }
 
