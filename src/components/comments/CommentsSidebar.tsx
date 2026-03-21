@@ -1,7 +1,8 @@
 "use client";
 
 import { CommentThread } from "./CommentThread";
-import type { Comment } from "@/types";
+import { CommentForm } from "./CommentForm";
+import type { Comment, AnchorData } from "@/types";
 
 interface CommentsSidebarProps {
   comments: Comment[];
@@ -11,6 +12,9 @@ interface CommentsSidebarProps {
   currentUid: string | null;
   focusedCommentId: string | null;
   onFocusComment: (id: string) => void;
+  pendingAnchor?: AnchorData | null;
+  onCommentSubmitted?: () => void;
+  onCommentCancel?: () => void;
 }
 
 export function CommentsSidebar({
@@ -21,6 +25,9 @@ export function CommentsSidebar({
   currentUid,
   focusedCommentId,
   onFocusComment,
+  pendingAnchor,
+  onCommentSubmitted,
+  onCommentCancel,
 }: CommentsSidebarProps) {
   const rootComments = comments.filter((c) => !c.parentId);
   const replies = comments.filter((c) => !!c.parentId);
@@ -42,7 +49,21 @@ export function CommentsSidebar({
 
       {/* Comment list */}
       <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
-        {rootComments.length === 0 ? (
+        {/* New comment form at top when composing */}
+        {pendingAnchor && (
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-3">
+            <CommentForm
+              anchor={pendingAnchor}
+              repo={repo}
+              path={path}
+              ref_={ref_}
+              onSubmitted={() => onCommentSubmitted?.()}
+              onCancel={() => onCommentCancel?.()}
+            />
+          </div>
+        )}
+
+        {rootComments.length === 0 && !pendingAnchor ? (
           <p className="text-sm text-gray-400 text-center mt-8">
             No comments yet.
             <br />
