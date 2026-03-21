@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import { Button } from "@/components/ui/Button";
+import { RepoBrowser } from "@/components/github/RepoBrowser";
 
 export default function HomePage() {
   const router = useRouter();
   const { data: session } = useSession();
   const [repo, setRepo] = useState("");
   const [path, setPath] = useState("");
+  const [showBrowser, setShowBrowser] = useState(false);
 
   const handleOpen = (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,86 +42,100 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* Open a file */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-          <form onSubmit={handleOpen} className="flex flex-col gap-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
-                GitHub File URL (paste to auto-fill)
-              </label>
-              <input
-                type="url"
-                placeholder="https://github.com/owner/repo/blob/main/docs/prd.md"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                style={{ fontSize: "16px" }}
-                onChange={(e) => handleUrlPaste(e.target.value)}
-              />
-            </div>
-
-            <div className="flex gap-2">
-              <div className="flex-1">
-                <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Repo (owner/name)
-                </label>
-                <input
-                  type="text"
-                  placeholder="hokiescottyp/my-cc"
-                  value={repo}
-                  onChange={(e) => setRepo(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  style={{ fontSize: "16px" }}
-                  required
-                />
-              </div>
-              <div className="flex-1">
-                <label className="block text-xs font-medium text-gray-700 mb-1">
-                  File path
-                </label>
-                <input
-                  type="text"
-                  placeholder="docs/prd.md"
-                  value={path}
-                  onChange={(e) => setPath(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  style={{ fontSize: "16px" }}
-                  required
-                />
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full">
-              Open for Review
-            </Button>
-          </form>
-        </div>
-
-        {/* Auth status */}
-        <div className="mt-4 text-center text-sm text-gray-500">
-          {session ? (
-            <span>
+        {/* Browse repos (GitHub users) */}
+        {session ? (
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm mb-4">
+            <p className="text-sm text-gray-600 mb-3">
               Signed in as{" "}
-              <span className="font-medium text-gray-700">{session.githubLogin}</span>
-              {" · "}
-              <button
-                className="text-blue-600 hover:underline"
-                onClick={() => signIn("github")}
-              >
-                Switch account
-              </button>
-            </span>
-          ) : (
-            <span>
-              <button
-                className="text-blue-600 hover:underline"
-                onClick={() => signIn("github")}
-              >
-                Sign in with GitHub
-              </button>{" "}
-              to access private repos and export comments
-            </span>
-          )}
-        </div>
+              <span className="font-medium text-gray-800">{session.githubLogin}</span>
+            </p>
+            <Button className="w-full" onClick={() => setShowBrowser(true)}>
+              Browse my GitHub files
+            </Button>
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm mb-4 text-center">
+            <p className="text-sm text-gray-500 mb-3">
+              Sign in to browse your repos directly
+            </p>
+            <Button className="w-full" onClick={() => signIn("github")}>
+              Sign in with GitHub
+            </Button>
+          </div>
+        )}
+
+        {/* Manual URL entry (always available) */}
+        <details className="group">
+          <summary className="text-sm text-gray-400 cursor-pointer hover:text-gray-600 text-center list-none mb-3">
+            Or enter a URL manually ›
+          </summary>
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+            <form onSubmit={handleOpen} className="flex flex-col gap-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  GitHub File URL (paste to auto-fill)
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://github.com/owner/repo/blob/main/docs/prd.md"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  style={{ fontSize: "16px" }}
+                  onChange={(e) => handleUrlPaste(e.target.value)}
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Repo (owner/name)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="hokiescottyp/my-cc"
+                    value={repo}
+                    onChange={(e) => setRepo(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    style={{ fontSize: "16px" }}
+                    required
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    File path
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="docs/prd.md"
+                    value={path}
+                    onChange={(e) => setPath(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    style={{ fontSize: "16px" }}
+                    required
+                  />
+                </div>
+              </div>
+
+              <Button type="submit" className="w-full">
+                Open for Review
+              </Button>
+            </form>
+          </div>
+        </details>
+
+        {/* Sign-out link */}
+        {session && (
+          <div className="mt-4 text-center text-sm text-gray-400">
+            <button
+              className="hover:underline"
+              onClick={() => signIn("github")}
+            >
+              Switch account
+            </button>
+          </div>
+        )}
       </div>
+
+      {showBrowser && <RepoBrowser onClose={() => setShowBrowser(false)} />}
     </main>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { signIn, signOut, useSession } from "next-auth/react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { Toast, useToast } from "@/components/ui/Toast";
 
@@ -45,6 +45,34 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
     }
   };
 
+  const [showShare, setShowShare] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const shareRef = useRef<HTMLDivElement>(null);
+
+  const shareUrl =
+    typeof window !== "undefined" && repo && path
+      ? `${window.location.origin}/review?${new URLSearchParams({ repo, path, ref: ref_ })}`
+      : null;
+
+  const handleCopy = async () => {
+    if (!shareUrl) return;
+    await navigator.clipboard.writeText(shareUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  // Close share popover on outside click
+  useEffect(() => {
+    if (!showShare) return;
+    const handler = (e: MouseEvent) => {
+      if (shareRef.current && !shareRef.current.contains(e.target as Node)) {
+        setShowShare(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [showShare]);
+
   const displayName = session?.user?.name ?? reviewerName;
 
   return (
@@ -70,6 +98,34 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
           <span className="text-xs text-gray-500 hidden sm:block">
             {displayName}
           </span>
+        )}
+
+        {/* Share button */}
+        {repo && path && (
+          <div className="relative" ref={shareRef}>
+            <Button variant="secondary" size="sm" onClick={() => setShowShare((v) => !v)}>
+              Share
+            </Button>
+            {showShare && (
+              <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg p-4 w-80 z-50">
+                <p className="text-xs font-medium text-gray-600 mb-2">Share this review link</p>
+                <div className="flex gap-2">
+                  <input
+                    readOnly
+                    value={shareUrl ?? ""}
+                    className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-xs text-gray-700 bg-gray-50 focus:outline-none"
+                    onFocus={(e) => e.target.select()}
+                  />
+                  <Button size="sm" onClick={handleCopy}>
+                    {copied ? "Copied!" : "Copy"}
+                  </Button>
+                </div>
+                <p className="text-xs text-gray-400 mt-2">
+                  Anyone with this link can view and comment.
+                </p>
+              </div>
+            )}
+          </div>
         )}
 
         {/* Export button (developer only — needs GitHub session) */}
