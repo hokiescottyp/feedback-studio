@@ -26,6 +26,13 @@ function ReviewPageInner() {
   const [savingName, setSavingName] = useState(false);
   const [nameError, setNameError] = useState("");
 
+  // Sign into Firebase anonymously on mount so the Firestore client SDK has
+  // auth credentials. GitHub users authenticate via NextAuth (not Firebase),
+  // so without this the onSnapshot listener is blocked by security rules.
+  useEffect(() => {
+    signInAnonymously(getClientAuth()).catch(() => {});
+  }, []);
+
   // Check for existing reviewer cookie on mount
   useEffect(() => {
     // The cookie is HttpOnly, so we can't read it from JS.

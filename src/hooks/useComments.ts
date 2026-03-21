@@ -52,13 +52,20 @@ export function useComments(documentId: string | null) {
     const commentsRef = collection(getDb(), "documents", documentId, "comments");
     const q = query(commentsRef, orderBy("createdAt", "asc"));
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const docs = snapshot.docs.map((d) =>
-        toComment(d.id, d.data() as Record<string, unknown>)
-      );
-      setComments(docs);
-      setIsLoading(false);
-    });
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const docs = snapshot.docs.map((d) =>
+          toComment(d.id, d.data() as Record<string, unknown>)
+        );
+        setComments(docs);
+        setIsLoading(false);
+      },
+      (error) => {
+        console.error("useComments: Firestore listener error", error);
+        setIsLoading(false);
+      }
+    );
 
     return unsubscribe;
   }, [documentId]);
