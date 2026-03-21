@@ -11,6 +11,7 @@ import { MarkdownRenderer } from "./MarkdownRenderer";
 import { SelectionPopover } from "./SelectionPopover";
 import { CommentsSidebar } from "@/components/comments/CommentsSidebar";
 import { MobileBottomSheet } from "@/components/layout/MobileBottomSheet";
+import type { AnchorData } from "@/types";
 
 interface DocumentViewerProps {
   repo: string;
@@ -34,20 +35,23 @@ export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerP
   const { anchor, rect, clear: clearSelection } = useTextSelection(containerRef);
 
   const [showCommentForm, setShowCommentForm] = useState(false);
+  const [pendingAnchor, setPendingAnchor] = useState<AnchorData | null>(null);
   const [focusedCommentId, setFocusedCommentId] = useState<string | null>(null);
 
-  useHighlights(containerRef, comments, content, showCommentForm ? anchor : null);
+  useHighlights(containerRef, comments, content, pendingAnchor);
 
   const handleAddComment = () => {
     if (!currentUid) {
       alert("Please enter your name first to add comments.");
       return;
     }
+    setPendingAnchor(anchor);
     setShowCommentForm(true);
   };
 
   const handleCommentSubmitted = () => {
     setShowCommentForm(false);
+    setPendingAnchor(null);
     clearSelection();
     window.getSelection()?.removeAllRanges();
   };
@@ -100,10 +104,11 @@ export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerP
         currentUid={currentUid}
         focusedCommentId={focusedCommentId}
         onFocusComment={setFocusedCommentId}
-        pendingAnchor={showCommentForm ? anchor : null}
+        pendingAnchor={pendingAnchor}
         onCommentSubmitted={handleCommentSubmitted}
         onCommentCancel={() => {
           setShowCommentForm(false);
+          setPendingAnchor(null);
           clearSelection();
         }}
       />
@@ -117,10 +122,11 @@ export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerP
         currentUid={currentUid}
         focusedCommentId={focusedCommentId}
         onFocusComment={setFocusedCommentId}
-        pendingAnchor={showCommentForm ? anchor : null}
+        pendingAnchor={pendingAnchor}
         onCommentSubmitted={handleCommentSubmitted}
         onCommentCancel={() => {
           setShowCommentForm(false);
+          setPendingAnchor(null);
           clearSelection();
         }}
       />
