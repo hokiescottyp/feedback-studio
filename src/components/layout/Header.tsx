@@ -80,9 +80,12 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
     <header className="sticky top-0 z-30 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-4 h-14 flex items-center justify-between gap-4">
       {/* Left: brand + doc title */}
       <div className="flex items-center gap-3 min-w-0">
-        <span className="font-semibold text-gray-800 dark:text-gray-100 text-sm shrink-0">
+        <a
+          href="/"
+          className="font-semibold text-gray-800 dark:text-gray-100 text-sm shrink-0 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+        >
           markdown-docs
-        </span>
+        </a>
         {repo && path && (
           <>
             <span className="text-gray-300 dark:text-gray-600">/</span>
