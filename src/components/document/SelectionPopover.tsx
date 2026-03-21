@@ -10,12 +10,7 @@ interface SelectionPopoverProps {
 export function SelectionPopover({ rect, onAddComment }: SelectionPopoverProps) {
   if (!rect) return null;
 
-  // On touch devices (iOS/Android) the native callout appears above the
-  // selection, so place our button below to avoid overlap.
-  const isTouchDevice = "ontouchstart" in window;
-  const top = isTouchDevice
-    ? rect.bottom + window.scrollY + 8
-    : rect.top + window.scrollY - 44;
+  const top = rect.top + window.scrollY - 44;
   const left = rect.left + rect.width / 2;
 
   return (

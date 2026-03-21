@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import React from "react";
 import { useGitHubDoc } from "@/hooks/useGitHubDoc";
 import { useComments } from "@/hooks/useComments";
 import { useTextSelection } from "@/hooks/useTextSelection";
@@ -81,7 +82,8 @@ export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerP
     <div className="flex flex-1 overflow-hidden">
       {/* Document column */}
       <main className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto px-4 py-8 pb-64 md:pb-8">
+        {/* Suppress native iOS callout so our + Comment button is the only action */}
+        <div className="max-w-3xl mx-auto px-4 py-8 pb-64 md:pb-8" style={{ WebkitTouchCallout: "none" } as React.CSSProperties}>
           <MarkdownRenderer
             ref={containerRef}
             content={content}
