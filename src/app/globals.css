@@ -17,6 +17,7 @@ mark[data-comment-id] {
   border-radius: 2px;
   padding: 1px 0;
   cursor: pointer;
+  color: inherit; /* prevent browser UA from forcing black text */
   transition: background-color 0.15s;
   /* unselected: dull tan, low saturation */
   background-color: rgba(188, 163, 122, 0.35);
@@ -43,23 +44,25 @@ mark[data-comment-id][data-resolved="true"]:hover {
 
 /* Dark mode */
 .dark mark[data-comment-id] {
-  background-color: rgba(140, 115, 75, 0.35);
+  /* Lower opacity so the warm tint doesn't obscure light text */
+  background-color: rgba(210, 180, 120, 0.18);
 }
 .dark mark[data-comment-id]:hover {
-  background-color: rgba(155, 128, 85, 0.48);
+  background-color: rgba(210, 180, 120, 0.28);
 }
 .dark mark[data-comment-id][data-focused="true"] {
-  background-color: rgba(168, 138, 88, 0.55);
+  /* More saturated amber so selected is clearly distinct */
+  background-color: rgba(210, 160, 60, 0.45);
 }
 .dark mark[data-comment-id][data-focused="true"]:hover {
-  background-color: rgba(182, 150, 98, 0.65);
+  background-color: rgba(210, 160, 60, 0.55);
 }
 .dark mark[data-comment-id][data-pending="true"] {
   background-color: rgba(59, 130, 246, 0.3);
 }
 .dark mark[data-comment-id][data-resolved="true"] {
-  background-color: rgba(107, 114, 128, 0.25);
+  background-color: rgba(107, 114, 128, 0.2);
 }
 .dark mark[data-comment-id][data-resolved="true"]:hover {
-  background-color: rgba(107, 114, 128, 0.38);
+  background-color: rgba(107, 114, 128, 0.32);
 }
