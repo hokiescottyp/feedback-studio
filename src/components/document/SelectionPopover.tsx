@@ -13,11 +13,24 @@ export function SelectionPopover({ rect, onAddComment }: SelectionPopoverProps) 
   // iOS positions its native callout below the selection when the selection is
   // in the top half of the screen, and above when in the bottom half.
   // Place our button on the opposite side to avoid overlap.
+  //
+  // rect is from getBoundingClientRect() — viewport-relative coords.
+  // The parent container is position:fixed so our top/left are also viewport-relative.
+  const BUTTON_H = 36;
+  const BUTTON_W = 110;
+  const SAFE_TOP = 60;                              // clears the nav bar
+  const SAFE_BOTTOM = window.innerHeight - BUTTON_H - 16; // clears bottom / home indicator
+
   const selectionInTopHalf = rect.top < window.innerHeight / 2;
-  const top = selectionInTopHalf
-    ? rect.top + window.scrollY - 44   // above selection (callout is below)
-    : rect.bottom + window.scrollY + 8; // below selection (callout is above)
-  const left = rect.left + rect.width / 2;
+  const preferredTop = selectionInTopHalf
+    ? rect.top - BUTTON_H - 8   // above selection (iOS callout is below)
+    : rect.bottom + 8;           // below selection (iOS callout is above)
+
+  const top = Math.max(SAFE_TOP, Math.min(preferredTop, SAFE_BOTTOM));
+  const left = Math.max(
+    BUTTON_W / 2 + 8,
+    Math.min(rect.left + rect.width / 2, window.innerWidth - BUTTON_W / 2 - 8)
+  );
 
   return (
     <div
