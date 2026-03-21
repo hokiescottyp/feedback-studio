@@ -84,6 +84,7 @@ export function CommentsSidebar({
               isOwner={isOwner}
               focused={focusedCommentId === comment.id}
               onFocus={() => onFocusComment(comment.id)}
+              onCommentSubmitted={onCommentSubmitted}
             />
           ))
         )}

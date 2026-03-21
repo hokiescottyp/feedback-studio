@@ -15,6 +15,7 @@ interface CommentThreadProps {
   isOwner?: boolean;
   focused: boolean;
   onFocus: () => void;
+  onCommentSubmitted?: () => void;
 }
 
 function formatDate(iso: string) {
@@ -40,6 +41,7 @@ export function CommentThread({
   isOwner,
   focused,
   onFocus,
+  onCommentSubmitted,
 }: CommentThreadProps) {
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -238,7 +240,7 @@ export function CommentThread({
             path={path}
             ref_={ref_}
             parentId={comment.id}
-            onSubmitted={() => setShowReplyForm(false)}
+            onSubmitted={() => { setShowReplyForm(false); onCommentSubmitted?.(); }}
             onCancel={() => setShowReplyForm(false)}
           />
         </div>

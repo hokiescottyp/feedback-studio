@@ -6,7 +6,6 @@ import { useGitHubDoc } from "@/hooks/useGitHubDoc";
 import { useComments } from "@/hooks/useComments";
 import { useTextSelection } from "@/hooks/useTextSelection";
 import { useHighlights } from "@/hooks/useHighlights";
-import { makeDocumentId } from "@/lib/document-id";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { SelectionPopover } from "./SelectionPopover";
 import { CommentsSidebar } from "@/components/comments/CommentsSidebar";
@@ -25,13 +24,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { content, isLoading, error } = useGitHubDoc(repo, path, ref_);
-  const documentId = repo && path ? makeDocumentId(
-    repo.split("/")[0],
-    repo.split("/")[1],
-    path,
-    ref_
-  ) : null;
-  const { comments } = useComments(documentId);
+  const { comments, refresh: refreshComments } = useComments(null, repo, path, ref_);
 
   const { anchor, rect, clear: clearSelection } = useTextSelection(containerRef);
 
@@ -51,6 +44,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
   };
 
   const handleCommentSubmitted = () => {
+    refreshComments();
     setShowCommentForm(false);
     setPendingAnchor(null);
     clearSelection();
