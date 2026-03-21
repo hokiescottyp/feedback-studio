@@ -57,7 +57,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
+      <div className="flex-1 flex items-center justify-center text-gray-400 dark:text-gray-500 text-sm">
         Loading…
       </div>
     );

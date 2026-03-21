@@ -78,7 +78,7 @@ export function CommentForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2">
       {anchor?.anchorText && !parentId && (
-        <p className="text-xs text-gray-500 italic truncate">
+        <p className="text-xs text-gray-500 dark:text-gray-400 italic truncate">
           On: &ldquo;{anchor.anchorText}&rdquo;
         </p>
       )}
@@ -87,7 +87,7 @@ export function CommentForm({
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder={parentId ? "Reply…" : "Add a comment…"}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
         rows={3}
         style={{ fontSize: "16px" }} // Prevent iOS auto-zoom
         required

@@ -63,7 +63,7 @@ export function MobileBottomSheet({
 
   return (
     <div
-      className="md:hidden fixed left-0 right-0 z-40 bg-white border-t border-gray-200 shadow-2xl rounded-t-2xl"
+      className="md:hidden fixed left-0 right-0 z-40 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 shadow-2xl rounded-t-2xl"
       style={{
         bottom: keyboardOffset,
         transform: expanded ? "translateY(0)" : "translateY(calc(100% - 56px))",
@@ -77,8 +77,8 @@ export function MobileBottomSheet({
         onClick={() => setExpanded((v) => !v)}
         aria-label={expanded ? "Collapse comments" : "Expand comments"}
       >
-        <div className="w-10 h-1 bg-gray-300 rounded-full" />
-        <span className="text-sm font-semibold text-gray-700">
+        <div className="w-10 h-1 bg-gray-300 dark:bg-gray-600 rounded-full" />
+        <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">
           Comments
           {activeCount > 0 && (
             <span className="ml-2 bg-blue-100 text-blue-700 rounded-full px-2 py-0.5 text-xs">
@@ -95,7 +95,7 @@ export function MobileBottomSheet({
       >
         {/* New comment form at top when composing */}
         {pendingAnchor && (
-          <div className="mb-4 pb-4 border-b border-gray-100">
+          <div className="mb-4 pb-4 border-b border-gray-100 dark:border-gray-700">
             <CommentForm
               anchor={pendingAnchor}
               repo={repo}
@@ -114,7 +114,7 @@ export function MobileBottomSheet({
         )}
 
         {rootComments.length === 0 && !pendingAnchor ? (
-          <p className="text-sm text-gray-400 text-center mt-4">
+          <p className="text-sm text-gray-400 dark:text-gray-500 text-center mt-4">
             No comments yet. Select text to add one.
           </p>
         ) : (

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { SessionProvider } from "./SessionProvider";
+import { SessionProvider } from "./ThemeProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,6 +16,9 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+// Runs synchronously before React hydrates to prevent flash of wrong theme
+const themeScript = `(function(){var t=localStorage.getItem('theme')||'auto';var d=window.matchMedia('(prefers-color-scheme:dark)').matches;if(t==='dark'||(t==='auto'&&d))document.documentElement.classList.add('dark')})()`;
+
 export default async function RootLayout({
   children,
 }: {
@@ -24,8 +27,11 @@ export default async function RootLayout({
   const session = await getServerSession(authOptions);
 
   return (
-    <html lang="en">
-      <body className="font-sans bg-white text-gray-900 antialiased">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="font-sans bg-white text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100">
         <SessionProvider session={session}>{children}</SessionProvider>
       </body>
     </html>
