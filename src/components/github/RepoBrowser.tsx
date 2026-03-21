@@ -26,11 +26,16 @@ export function RepoBrowser({ onClose }: RepoBrowserProps) {
   const [repos, setRepos] = useState<Repo[]>([]);
   const [loadingRepos, setLoadingRepos] = useState(true);
   const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
   const [selectedRepo, setSelectedRepo] = useState<Repo | null>(null);
+  const [branches, setBranches] = useState<string[]>([]);
+  const [loadingBranches, setLoadingBranches] = useState(false);
+  const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
+
   const [breadcrumbs, setBreadcrumbs] = useState<string[]>([]);
   const [entries, setEntries] = useState<TreeEntry[]>([]);
   const [loadingTree, setLoadingTree] = useState(false);
-  const searchRef = useRef<HTMLInputElement>(null);
 
   // Fetch repos on mount
   useEffect(() => {
@@ -45,21 +50,31 @@ export function RepoBrowser({ onClose }: RepoBrowserProps) {
     searchRef.current?.focus();
   }, []);
 
-  // Fetch tree when repo or path changes
+  // Fetch branches when repo selected
   useEffect(() => {
     if (!selectedRepo) return;
+    setLoadingBranches(true);
+    fetch(`/api/github/branches?repo=${encodeURIComponent(selectedRepo.fullName)}`)
+      .then((r) => r.json())
+      .then((data) => setBranches(data.branches ?? []))
+      .finally(() => setLoadingBranches(false));
+  }, [selectedRepo]);
+
+  // Fetch tree when branch or path changes
+  useEffect(() => {
+    if (!selectedRepo || !selectedBranch) return;
     setLoadingTree(true);
     const path = breadcrumbs.join("/");
     const params = new URLSearchParams({
       repo: selectedRepo.fullName,
-      ref: selectedRepo.defaultBranch,
+      ref: selectedBranch,
       ...(path ? { path } : {}),
     });
     fetch(`/api/github/tree?${params}`)
       .then((r) => r.json())
       .then((data) => setEntries(data.entries ?? []))
       .finally(() => setLoadingTree(false));
-  }, [selectedRepo, breadcrumbs]);
+  }, [selectedRepo, selectedBranch, breadcrumbs]);
 
   const filteredRepos = repos.filter(
     (r) =>
@@ -69,6 +84,14 @@ export function RepoBrowser({ onClose }: RepoBrowserProps) {
 
   const handleSelectRepo = (repo: Repo) => {
     setSelectedRepo(repo);
+    setSelectedBranch(null);
+    setBranches([]);
+    setBreadcrumbs([]);
+    setEntries([]);
+  };
+
+  const handleSelectBranch = (branch: string) => {
+    setSelectedBranch(branch);
     setBreadcrumbs([]);
     setEntries([]);
   };
@@ -80,7 +103,7 @@ export function RepoBrowser({ onClose }: RepoBrowserProps) {
       const params = new URLSearchParams({
         repo: selectedRepo!.fullName,
         path: entry.path,
-        ref: selectedRepo!.defaultBranch,
+        ref: selectedBranch!,
       });
       router.push(`/review?${params}`);
       onClose();
@@ -100,6 +123,40 @@ export function RepoBrowser({ onClose }: RepoBrowserProps) {
     return () => window.removeEventListener("keydown", handler);
   }, [onClose]);
 
+  // Breadcrumb nav label
+  const navLabel = selectedRepo ? (
+    <span className="text-sm font-medium text-gray-900 flex items-center gap-1 flex-wrap">
+      <button className="text-blue-600 hover:underline font-normal" onClick={() => setSelectedRepo(null)}>
+        Repos
+      </button>
+      <span className="text-gray-400">/</span>
+      <button
+        className="hover:underline"
+        onClick={() => { setSelectedBranch(null); setBreadcrumbs([]); }}
+      >
+        {selectedRepo.fullName}
+      </button>
+      {selectedBranch && (
+        <>
+          <span className="text-gray-400">/</span>
+          <button className="hover:underline" onClick={() => handleBreadcrumb(0)}>
+            {selectedBranch}
+          </button>
+        </>
+      )}
+      {breadcrumbs.map((crumb, i) => (
+        <span key={i} className="flex items-center gap-1">
+          <span className="text-gray-400">/</span>
+          <button className="hover:underline" onClick={() => handleBreadcrumb(i + 1)}>
+            {crumb}
+          </button>
+        </span>
+      ))}
+    </span>
+  ) : (
+    <span className="font-semibold text-gray-900">Choose a repo</span>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
@@ -108,44 +165,11 @@ export function RepoBrowser({ onClose }: RepoBrowserProps) {
       {/* Modal */}
       <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-          <h2 className="font-semibold text-gray-900 text-base">
-            {selectedRepo ? (
-              <button
-                className="text-blue-600 hover:underline text-sm font-normal mr-1"
-                onClick={() => setSelectedRepo(null)}
-              >
-                Repos
-              </button>
-            ) : (
-              "Choose a repo"
-            )}
-            {selectedRepo && (
-              <>
-                <span className="text-gray-400 mx-1">/</span>
-                <button
-                  className="hover:underline"
-                  onClick={() => handleBreadcrumb(0)}
-                >
-                  {selectedRepo.fullName}
-                </button>
-                {breadcrumbs.map((crumb, i) => (
-                  <span key={i}>
-                    <span className="text-gray-400 mx-1">/</span>
-                    <button
-                      className="hover:underline"
-                      onClick={() => handleBreadcrumb(i + 1)}
-                    >
-                      {crumb}
-                    </button>
-                  </span>
-                ))}
-              </>
-            )}
-          </h2>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 gap-3">
+          {navLabel}
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none"
+            className="text-gray-400 hover:text-gray-600 text-xl leading-none shrink-0"
           >
             ×
           </button>
@@ -195,8 +219,35 @@ export function RepoBrowser({ onClose }: RepoBrowserProps) {
           </>
         )}
 
+        {/* Branch list */}
+        {selectedRepo && !selectedBranch && (
+          <div className="overflow-y-auto flex-1">
+            {loadingBranches ? (
+              <div className="px-5 py-8 text-center text-sm text-gray-400">Loading branches…</div>
+            ) : branches.length === 0 ? (
+              <div className="px-5 py-8 text-center text-sm text-gray-400">No branches found</div>
+            ) : (
+              branches.map((branch) => (
+                <button
+                  key={branch}
+                  className="w-full text-left px-5 py-3 hover:bg-gray-50 border-b border-gray-50 last:border-0 flex items-center gap-3"
+                  onClick={() => handleSelectBranch(branch)}
+                >
+                  <span className="text-base shrink-0">🌿</span>
+                  <span className="text-sm text-gray-800">{branch}</span>
+                  {branch === selectedRepo.defaultBranch && (
+                    <span className="text-xs bg-blue-50 text-blue-500 px-1.5 py-0.5 rounded ml-auto">
+                      default
+                    </span>
+                  )}
+                </button>
+              ))
+            )}
+          </div>
+        )}
+
         {/* File tree */}
-        {selectedRepo && (
+        {selectedRepo && selectedBranch && (
           <div className="overflow-y-auto flex-1">
             {loadingTree ? (
               <div className="px-5 py-8 text-center text-sm text-gray-400">Loading…</div>
