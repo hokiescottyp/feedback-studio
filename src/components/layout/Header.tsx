@@ -3,6 +3,7 @@
 import { signIn, signOut, useSession } from "next-auth/react";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Toast, useToast } from "@/components/ui/Toast";
 
 interface HeaderProps {
@@ -76,16 +77,16 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
   const displayName = session?.user?.name ?? reviewerName;
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 h-14 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-4 h-14 flex items-center justify-between gap-4">
       {/* Left: brand + doc title */}
       <div className="flex items-center gap-3 min-w-0">
-        <span className="font-semibold text-gray-800 text-sm shrink-0">
+        <span className="font-semibold text-gray-800 dark:text-gray-100 text-sm shrink-0">
           markdown-docs
         </span>
         {repo && path && (
           <>
-            <span className="text-gray-300">/</span>
-            <span className="text-sm text-gray-500 truncate">
+            <span className="text-gray-300 dark:text-gray-600">/</span>
+            <span className="text-sm text-gray-500 dark:text-gray-400 truncate">
               {repo}/{path}
             </span>
           </>
@@ -94,8 +95,10 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
 
       {/* Right: actions */}
       <div className="flex items-center gap-2 shrink-0">
+        <ThemeToggle />
+
         {displayName && (
-          <span className="text-xs text-gray-500 hidden sm:block">
+          <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:block">
             {displayName}
           </span>
         )}
@@ -107,20 +110,20 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
               Share
             </Button>
             {showShare && (
-              <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg p-4 w-80 z-50">
-                <p className="text-xs font-medium text-gray-600 mb-2">Share this review link</p>
+              <div className="absolute right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg p-4 w-80 z-50">
+                <p className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-2">Share this review link</p>
                 <div className="flex gap-2">
                   <input
                     readOnly
                     value={shareUrl ?? ""}
-                    className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-xs text-gray-700 bg-gray-50 focus:outline-none"
+                    className="flex-1 border border-gray-200 dark:border-gray-600 rounded-lg px-2 py-1.5 text-xs text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 focus:outline-none"
                     onFocus={(e) => e.target.select()}
                   />
                   <Button size="sm" onClick={handleCopy}>
                     {copied ? "Copied!" : "Copy"}
                   </Button>
                 </div>
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
                   Anyone with this link can view and comment.
                 </p>
               </div>
@@ -139,15 +142,15 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
               {exporting ? "Saving…" : "Save to GitHub"}
             </Button>
             {showExportMenu && (
-              <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-44 z-50">
+              <div className="absolute right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 w-44 z-50">
                 <button
-                  className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50"
+                  className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
                   onClick={() => handleExport("file")}
                 >
                   Commit file directly
                 </button>
                 <button
-                  className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50"
+                  className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
                   onClick={() => handleExport("pr")}
                 >
                   Open a Pull Request

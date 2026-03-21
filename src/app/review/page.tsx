@@ -98,9 +98,9 @@ function ReviewPageInner() {
       {/* Name entry modal — shown to unauthenticated visitors */}
       {!session && reviewerName === "" && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
-            <h2 className="text-lg font-semibold mb-1">Who are you?</h2>
-            <p className="text-sm text-gray-500 mb-4">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 w-full max-w-sm shadow-xl">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">Who are you?</h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
               Enter your name to add comments. No account needed.
             </p>
             <form onSubmit={handleNameSubmit} className="flex flex-col gap-3">
@@ -109,7 +109,7 @@ function ReviewPageInner() {
                 placeholder="e.g. Dad, Alice, Marketing Team…"
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
                 style={{ fontSize: "16px" }}
                 autoFocus
                 required

@@ -10,7 +10,8 @@ import type { Comment, AnchorData } from "@/types";
 export function applyHighlights(
   container: HTMLElement,
   comments: Comment[],
-  pendingAnchor?: AnchorData | null
+  pendingAnchor?: AnchorData | null,
+  focusedCommentId?: string | null
 ): void {
   // Remove all existing highlights (unwrap <mark> elements)
   container.querySelectorAll("mark[data-comment-id]").forEach((mark) => {
@@ -23,7 +24,7 @@ export function applyHighlights(
   // Apply each comment's highlight
   for (const comment of comments) {
     if (!comment.resolved) {
-      highlightComment(container, comment);
+      highlightComment(container, comment, comment.id === focusedCommentId);
     }
   }
 
@@ -33,15 +34,13 @@ export function applyHighlights(
   }
 }
 
-function highlightComment(container: HTMLElement, comment: Comment): void {
+function highlightComment(container: HTMLElement, comment: Comment, focused: boolean): void {
   const { anchorText, anchorBefore, anchorAfter, id } = comment;
   if (!anchorText || !id) return;
-  highlightAnchor(
-    container,
-    { anchorText, anchorBefore, anchorAfter },
-    id,
-    "bg-yellow-200 cursor-pointer rounded-sm transition-colors hover:bg-yellow-300"
-  );
+  const cls = focused
+    ? "bg-amber-400 cursor-pointer rounded-sm transition-colors hover:bg-amber-500"
+    : "bg-amber-200 cursor-pointer rounded-sm transition-colors hover:bg-amber-300";
+  highlightAnchor(container, { anchorText, anchorBefore, anchorAfter }, id, cls);
 }
 
 function highlightAnchor(

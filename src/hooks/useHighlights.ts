@@ -12,10 +12,11 @@ export function useHighlights(
   containerRef: RefObject<HTMLElement>,
   comments: Comment[],
   content: string | null,
-  pendingAnchor?: AnchorData | null
+  pendingAnchor?: AnchorData | null,
+  focusedCommentId?: string | null
 ) {
   useLayoutEffect(() => {
     if (!containerRef.current || !content) return;
-    applyHighlights(containerRef.current, comments, pendingAnchor);
-  }, [containerRef, comments, content, pendingAnchor]);
+    applyHighlights(containerRef.current, comments, pendingAnchor, focusedCommentId);
+  }, [containerRef, comments, content, pendingAnchor, focusedCommentId]);
 }
