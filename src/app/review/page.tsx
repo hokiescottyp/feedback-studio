@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useState, useEffect, Suspense } from "react";
 import { signInAnonymously } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { getClientAuth } from "@/lib/firebase";
 import { Header } from "@/components/layout/Header";
 import { DocumentViewer } from "@/components/document/DocumentViewer";
 import { Button } from "@/components/ui/Button";
@@ -49,7 +49,7 @@ function ReviewPageInner() {
     setNameError("");
     try {
       // Sign in anonymously with Firebase to get a verifiable ID token
-      const credential = await signInAnonymously(auth);
+      const credential = await signInAnonymously(getClientAuth());
       const idToken = await credential.user.getIdToken();
 
       const res = await fetch("/api/reviewer", {
