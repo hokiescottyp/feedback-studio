@@ -10,7 +10,7 @@ interface SelectionPopoverProps {
 export function SelectionPopover({ rect, onAddComment }: SelectionPopoverProps) {
   if (!rect) return null;
 
-  const top = rect.top + window.scrollY - 44; // 44px above selection
+  const top = rect.top + window.scrollY - 44;
   const left = rect.left + rect.width / 2;
 
   return (
