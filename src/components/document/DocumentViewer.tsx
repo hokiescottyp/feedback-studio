@@ -11,7 +11,6 @@ import { MarkdownRenderer } from "./MarkdownRenderer";
 import { SelectionPopover } from "./SelectionPopover";
 import { CommentsSidebar } from "@/components/comments/CommentsSidebar";
 import { MobileBottomSheet } from "@/components/layout/MobileBottomSheet";
-import { CommentForm } from "@/components/comments/CommentForm";
 
 interface DocumentViewerProps {
   repo: string;
@@ -92,7 +91,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerP
         </div>
       </main>
 
-      {/* Desktop sidebar */}
+      {/* Desktop sidebar — hosts the new comment form when composing */}
       <CommentsSidebar
         comments={comments}
         repo={repo}
@@ -101,9 +100,15 @@ export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerP
         currentUid={currentUid}
         focusedCommentId={focusedCommentId}
         onFocusComment={setFocusedCommentId}
+        pendingAnchor={showCommentForm ? anchor : null}
+        onCommentSubmitted={handleCommentSubmitted}
+        onCommentCancel={() => {
+          setShowCommentForm(false);
+          clearSelection();
+        }}
       />
 
-      {/* Mobile bottom sheet */}
+      {/* Mobile bottom sheet — hosts the new comment form above the keyboard */}
       <MobileBottomSheet
         comments={comments}
         repo={repo}
@@ -112,43 +117,17 @@ export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerP
         currentUid={currentUid}
         focusedCommentId={focusedCommentId}
         onFocusComment={setFocusedCommentId}
+        pendingAnchor={showCommentForm ? anchor : null}
+        onCommentSubmitted={handleCommentSubmitted}
+        onCommentCancel={() => {
+          setShowCommentForm(false);
+          clearSelection();
+        }}
       />
 
       {/* Selection popover */}
       {!showCommentForm && (
         <SelectionPopover rect={rect} onAddComment={handleAddComment} />
-      )}
-
-      {/* Inline comment form (appears near selection) */}
-      {showCommentForm && anchor && (
-        <div
-          className="fixed z-50 bg-white border border-gray-200 rounded-xl shadow-xl p-4 w-80"
-          style={{
-            top: Math.min(
-              (rect?.bottom ?? 0) + window.scrollY + 8,
-              window.innerHeight - 200
-            ),
-            left: Math.max(
-              8,
-              Math.min(
-                (rect?.left ?? 0) + (rect?.width ?? 0) / 2 - 160,
-                window.innerWidth - 328
-              )
-            ),
-          }}
-        >
-          <CommentForm
-            anchor={anchor}
-            repo={repo}
-            path={path}
-            ref_={ref_}
-            onSubmitted={handleCommentSubmitted}
-            onCancel={() => {
-              setShowCommentForm(false);
-              clearSelection();
-            }}
-          />
-        </div>
       )}
     </div>
   );
