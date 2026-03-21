@@ -11,6 +11,7 @@ interface MobileBottomSheetProps {
   path: string;
   ref_: string;
   currentUid: string | null;
+  isOwner?: boolean;
   focusedCommentId: string | null;
   onFocusComment: (id: string) => void;
   pendingAnchor?: AnchorData | null;
@@ -24,6 +25,7 @@ export function MobileBottomSheet({
   path,
   ref_,
   currentUid,
+  isOwner,
   focusedCommentId,
   onFocusComment,
   pendingAnchor,
@@ -126,6 +128,7 @@ export function MobileBottomSheet({
                 path={path}
                 ref_={ref_}
                 currentUid={currentUid}
+                isOwner={isOwner}
                 focused={focusedCommentId === comment.id}
                 onFocus={() => {
                   onFocusComment(comment.id);

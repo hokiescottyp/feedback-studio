@@ -10,6 +10,7 @@ interface CommentsSidebarProps {
   path: string;
   ref_: string;
   currentUid: string | null;
+  isOwner?: boolean;
   focusedCommentId: string | null;
   onFocusComment: (id: string) => void;
   pendingAnchor?: AnchorData | null;
@@ -23,6 +24,7 @@ export function CommentsSidebar({
   path,
   ref_,
   currentUid,
+  isOwner,
   focusedCommentId,
   onFocusComment,
   pendingAnchor,
@@ -79,6 +81,7 @@ export function CommentsSidebar({
               path={path}
               ref_={ref_}
               currentUid={currentUid}
+              isOwner={isOwner}
               focused={focusedCommentId === comment.id}
               onFocus={() => onFocusComment(comment.id)}
             />
