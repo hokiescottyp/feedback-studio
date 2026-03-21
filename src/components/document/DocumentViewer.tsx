@@ -26,6 +26,27 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
   const { content, isLoading, error } = useGitHubDoc(repo, path, ref_);
   const { comments, refresh: refreshComments, removeComment, updateComment, resolveComment } = useComments(null, repo, path, ref_);
 
+  // Sort root comments by their position in the document text.
+  // Use anchorBefore+anchorText to find the character offset in the raw markdown,
+  // falling back to anchorText alone, then Infinity for unlocatable anchors.
+  const sortedComments = content
+    ? (() => {
+        const getPos = (anchorBefore: string, anchorText: string) => {
+          if (!anchorText) return Infinity;
+          const withCtx = content.indexOf(anchorBefore + anchorText);
+          if (withCtx !== -1) return withCtx + anchorBefore.length;
+          const bare = content.indexOf(anchorText);
+          return bare !== -1 ? bare : Infinity;
+        };
+        const roots = comments
+          .filter((c) => !c.parentId)
+          .slice()
+          .sort((a, b) => getPos(a.anchorBefore, a.anchorText) - getPos(b.anchorBefore, b.anchorText));
+        const replies = comments.filter((c) => !!c.parentId);
+        return [...roots, ...replies];
+      })()
+    : comments;
+
   const { anchor, rect, clear: clearSelection } = useTextSelection(containerRef);
 
   const [showCommentForm, setShowCommentForm] = useState(false);
@@ -92,7 +113,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
 
       {/* Desktop sidebar — hosts the new comment form when composing */}
       <CommentsSidebar
-        comments={comments}
+        comments={sortedComments}
         repo={repo}
         path={path}
         ref_={ref_}
@@ -114,7 +135,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
 
       {/* Mobile bottom sheet — hosts the new comment form above the keyboard */}
       <MobileBottomSheet
-        comments={comments}
+        comments={sortedComments}
         repo={repo}
         path={path}
         ref_={ref_}
