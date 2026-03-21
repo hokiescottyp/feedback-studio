@@ -23,9 +23,7 @@ export function applyHighlights(
 
   // Apply each comment's highlight
   for (const comment of comments) {
-    if (!comment.resolved) {
-      highlightComment(container, comment, comment.id === focusedCommentId);
-    }
+    highlightComment(container, comment, comment.id === focusedCommentId);
   }
 
   // Apply a temporary highlight for the in-progress comment
@@ -35,9 +33,9 @@ export function applyHighlights(
 }
 
 function highlightComment(container: HTMLElement, comment: Comment, focused: boolean): void {
-  const { anchorText, anchorBefore, anchorAfter, id } = comment;
+  const { anchorText, anchorBefore, anchorAfter, id, resolved } = comment;
   if (!anchorText || !id) return;
-  highlightAnchor(container, { anchorText, anchorBefore, anchorAfter }, id, focused, false);
+  highlightAnchor(container, { anchorText, anchorBefore, anchorAfter }, id, focused, false, resolved);
 }
 
 function highlightAnchor(
@@ -45,7 +43,8 @@ function highlightAnchor(
   anchor: { anchorText: string; anchorBefore: string; anchorAfter: string },
   commentId: string,
   focused: boolean,
-  pending: boolean
+  pending: boolean,
+  resolved = false
 ): void {
   const { anchorText, anchorBefore, anchorAfter } = anchor;
 
@@ -101,6 +100,7 @@ function highlightAnchor(
     mark.dataset.commentId = commentId;
     if (focused) mark.dataset.focused = "true";
     if (pending) mark.dataset.pending = "true";
+    if (resolved) mark.dataset.resolved = "true";
     mark.textContent = highlighted;
 
     const parent = node.parentNode!;
