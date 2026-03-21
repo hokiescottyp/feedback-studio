@@ -27,5 +27,12 @@ export function useComments(_documentId: string | null, repo?: string, path?: st
         (prev) => prev ? { comments: prev.comments.filter((c) => c.id !== id) } : prev,
         { revalidate: false }
       ),
+    updateComment: (id: string, body: string) =>
+      mutate(
+        (prev) => prev
+          ? { comments: prev.comments.map((c) => c.id === id ? { ...c, body } : c) }
+          : prev,
+        { revalidate: false }
+      ),
   };
 }

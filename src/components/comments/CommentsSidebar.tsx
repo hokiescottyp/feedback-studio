@@ -17,6 +17,7 @@ interface CommentsSidebarProps {
   onCommentSubmitted?: () => void;
   onCommentCancel?: () => void;
   onCommentDeleted?: (id: string) => void;
+  onCommentUpdated?: (id: string, body: string) => void;
 }
 
 export function CommentsSidebar({
@@ -32,6 +33,7 @@ export function CommentsSidebar({
   onCommentSubmitted,
   onCommentCancel,
   onCommentDeleted,
+  onCommentUpdated,
 }: CommentsSidebarProps) {
   const rootComments = comments.filter((c) => !c.parentId);
   const replies = comments.filter((c) => !!c.parentId);
@@ -88,6 +90,7 @@ export function CommentsSidebar({
               onFocus={() => onFocusComment(comment.id)}
               onCommentSubmitted={onCommentSubmitted}
               onCommentDeleted={onCommentDeleted}
+              onCommentUpdated={onCommentUpdated}
             />
           ))
         )}
