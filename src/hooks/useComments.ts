@@ -34,5 +34,12 @@ export function useComments(_documentId: string | null, repo?: string, path?: st
           : prev,
         { revalidate: false }
       ),
+    resolveComment: (id: string, resolved: boolean) =>
+      mutate(
+        (prev) => prev
+          ? { comments: prev.comments.map((c) => c.id === id ? { ...c, resolved } : c) }
+          : prev,
+        { revalidate: false }
+      ),
   };
 }

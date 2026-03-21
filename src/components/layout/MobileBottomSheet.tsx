@@ -19,6 +19,7 @@ interface MobileBottomSheetProps {
   onCommentCancel?: () => void;
   onCommentDeleted?: (id: string) => void;
   onCommentUpdated?: (id: string, body: string) => void;
+  onCommentResolved?: (id: string, resolved: boolean) => void;
 }
 
 export function MobileBottomSheet({
@@ -35,6 +36,7 @@ export function MobileBottomSheet({
   onCommentCancel,
   onCommentDeleted,
   onCommentUpdated,
+  onCommentResolved,
 }: MobileBottomSheetProps) {
   const [expanded, setExpanded] = useState(false);
   const [keyboardOffset, setKeyboardOffset] = useState(0);
@@ -141,6 +143,7 @@ export function MobileBottomSheet({
                 onCommentSubmitted={onCommentSubmitted}
                 onCommentDeleted={onCommentDeleted}
                 onCommentUpdated={onCommentUpdated}
+                onCommentResolved={onCommentResolved}
               />
             ))}
           </div>
