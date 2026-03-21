@@ -18,6 +18,7 @@ interface CommentThreadProps {
   onCommentSubmitted?: () => void;
   onCommentDeleted?: (id: string) => void;
   onCommentUpdated?: (id: string, body: string) => void;
+  onCommentResolved?: (id: string, resolved: boolean) => void;
 }
 
 function formatDate(iso: string) {
@@ -46,6 +47,7 @@ export function CommentThread({
   onCommentSubmitted,
   onCommentDeleted,
   onCommentUpdated,
+  onCommentResolved,
 }: CommentThreadProps) {
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -57,14 +59,15 @@ export function CommentThread({
 
   const isAuthor = currentUid === comment.authorUid;
 
-  const handleResolve = async () => {
+  const handleResolve = async (resolved: boolean) => {
     setResolving(true);
-    await fetch(`/api/comments/${comment.id}`, {
+    const res = await fetch(`/api/comments/${comment.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ resolved: true, documentId: comment.documentId }),
+      body: JSON.stringify({ resolved, documentId: comment.documentId }),
     });
     setResolving(false);
+    if (res.ok) onCommentResolved?.(comment.id, resolved);
   };
 
   const handleDelete = async () => {
@@ -105,25 +108,21 @@ export function CommentThread({
     }
   };
 
-  if (comment.resolved) {
-    return (
-      <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 opacity-60 text-sm">
-        <span className="text-gray-400 dark:text-gray-500 italic">
-          ✓ Resolved by {comment.authorName}
-        </span>
-      </div>
-    );
-  }
+  const cardClass = `border rounded-lg p-3 transition-colors cursor-pointer ${
+    comment.resolved
+      ? "border-gray-200 dark:border-gray-700 opacity-60"
+      : focused
+        ? "border-stone-400 dark:border-stone-500 bg-stone-100 dark:bg-stone-800/60"
+        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
+  }`;
 
   return (
-    <div
-      className={`border rounded-lg p-3 transition-colors cursor-pointer ${
-        focused
-          ? "border-stone-400 dark:border-stone-500 bg-stone-100 dark:bg-stone-800/60"
-          : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
-      }`}
-      onClick={onFocus}
-    >
+    <div className={cardClass} onClick={onFocus}>
+      {/* Resolved badge */}
+      {comment.resolved && (
+        <p className="text-xs text-green-600 dark:text-green-400 font-medium mb-2">✓ Resolved</p>
+      )}
+
       {/* Anchor quote */}
       {comment.anchorText && (
         <p className="text-xs text-gray-500 dark:text-gray-400 italic border-l-2 border-amber-400 pl-2 mb-2 line-clamp-2">
@@ -175,50 +174,69 @@ export function CommentThread({
       {/* Actions */}
       {!editing && (
         <div className="flex gap-2 mt-2">
-          <button
-            className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowReplyForm((v) => !v);
-            }}
-          >
-            Reply
-          </button>
-          {isOwner && (
-            <button
-              className="text-xs text-gray-400 dark:text-gray-500 hover:text-green-600 dark:hover:text-green-400 disabled:opacity-50"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleResolve();
-              }}
-              disabled={resolving}
-            >
-              {resolving ? "Resolving…" : "Resolve"}
-            </button>
-          )}
-          {isAuthor && (
+          {comment.resolved ? (
+            <>
+              {isOwner && (
+                <button
+                  className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-50"
+                  onClick={(e) => { e.stopPropagation(); handleResolve(false); }}
+                  disabled={resolving}
+                >
+                  {resolving ? "Reopening…" : "Reopen"}
+                </button>
+              )}
+              {isAuthor && (
+                <button
+                  className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
+                  onClick={(e) => { e.stopPropagation(); handleDelete(); }}
+                  disabled={deleting}
+                >
+                  {deleting ? "Deleting…" : "Delete"}
+                </button>
+              )}
+            </>
+          ) : (
             <>
               <button
                 className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setEditBody(comment.body);
-                  setEditError("");
-                  setEditing(true);
+                  setShowReplyForm((v) => !v);
                 }}
               >
-                Edit
+                Reply
               </button>
-              <button
-                className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDelete();
-                }}
-                disabled={deleting}
-              >
-                {deleting ? "Deleting…" : "Delete"}
-              </button>
+              {isOwner && (
+                <button
+                  className="text-xs text-gray-400 dark:text-gray-500 hover:text-green-600 dark:hover:text-green-400 disabled:opacity-50"
+                  onClick={(e) => { e.stopPropagation(); handleResolve(true); }}
+                  disabled={resolving}
+                >
+                  {resolving ? "Resolving…" : "Resolve"}
+                </button>
+              )}
+              {isAuthor && (
+                <>
+                  <button
+                    className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditBody(comment.body);
+                      setEditError("");
+                      setEditing(true);
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
+                    onClick={(e) => { e.stopPropagation(); handleDelete(); }}
+                    disabled={deleting}
+                  >
+                    {deleting ? "Deleting…" : "Delete"}
+                  </button>
+                </>
+              )}
             </>
           )}
         </div>
