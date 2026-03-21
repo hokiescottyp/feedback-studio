@@ -80,10 +80,9 @@ export async function POST(req: NextRequest) {
   // 3. Build annotated markdown
   const annotated = buildAnnotatedMarkdown(originalContent, comments);
 
-  // 4. Determine output path
-  const ext = path.endsWith(".md") ? "" : ".md";
+  // 4. Determine output path — overwrite the original file so the PR diff is clean
   const basePath = path.replace(/\.md$/, "");
-  const outputPath = targetPath ?? `${basePath}.reviewed.md`;
+  const outputPath = targetPath ?? path;
 
   // 5. Write to GitHub
   if (mode === "file") {
@@ -149,13 +148,14 @@ export async function POST(req: NextRequest) {
       sha: baseSha,
     });
 
-    // Commit annotated file
+    // Commit annotated file (include SHA since we're updating the existing file)
     await octokit.repos.createOrUpdateFileContents({
       owner: parsed.owner,
       repo: parsed.name,
       path: outputPath,
       message: `Add review comments [markdown-docs]`,
       content: Buffer.from(annotated).toString("base64"),
+      sha: currentSha,
       branch: branchName,
     });
 
