@@ -25,7 +25,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
         className="prose prose-gray dark:prose-invert max-w-none prose-headings:scroll-mt-20
           prose-code:before:content-none prose-code:after:content-none
           prose-code:bg-gray-100 dark:prose-code:bg-gray-800 prose-code:px-1 prose-code:py-0.5 prose-code:rounded
-          prose-pre:bg-gray-900 prose-pre:text-gray-100"
+          prose-pre:bg-gray-900 prose-pre:text-gray-100
+          [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:rounded-none"
         onClick={handleClick}
       >
         <ReactMarkdown
