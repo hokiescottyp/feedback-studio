@@ -10,7 +10,13 @@ interface SelectionPopoverProps {
 export function SelectionPopover({ rect, onAddComment }: SelectionPopoverProps) {
   if (!rect) return null;
 
-  const top = rect.top + window.scrollY - 44;
+  // iOS positions its native callout below the selection when the selection is
+  // in the top half of the screen, and above when in the bottom half.
+  // Place our button on the opposite side to avoid overlap.
+  const selectionInTopHalf = rect.top < window.innerHeight / 2;
+  const top = selectionInTopHalf
+    ? rect.top + window.scrollY - 44   // above selection (callout is below)
+    : rect.bottom + window.scrollY + 8; // below selection (callout is above)
   const left = rect.left + rect.width / 2;
 
   return (
