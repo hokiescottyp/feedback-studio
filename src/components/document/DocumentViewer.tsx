@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import React from "react";
 import { useGitHubDoc } from "@/hooks/useGitHubDoc";
 import { useComments } from "@/hooks/useComments";
@@ -22,6 +22,7 @@ interface DocumentViewerProps {
 
 export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: DocumentViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   const { content, isLoading, error } = useGitHubDoc(repo, path, ref_);
   const { comments, refresh: refreshComments, removeComment, updateComment, resolveComment } = useComments(null, repo, path, ref_);
@@ -76,6 +77,24 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
     setFocusedCommentId(commentId);
   };
 
+  // When a sidebar comment is focused, scroll its highlight into the top half of the doc
+  useEffect(() => {
+    if (!focusedCommentId || !mainRef.current || !containerRef.current) return;
+    const mark = containerRef.current.querySelector<HTMLElement>(
+      `mark[data-comment-id="${focusedCommentId}"]`
+    );
+    if (!mark) return;
+    const mainEl = mainRef.current;
+    const markTop = mark.getBoundingClientRect().top - mainEl.getBoundingClientRect().top;
+    // Already visible in the top half — nothing to do
+    if (markTop >= 0 && markTop < mainEl.clientHeight * 0.5) return;
+    // Scroll so the mark sits ~25% from the top of the viewport
+    mainEl.scrollTo({
+      top: mainEl.scrollTop + markTop - mainEl.clientHeight * 0.25,
+      behavior: "smooth",
+    });
+  }, [focusedCommentId]);
+
   if (isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center text-gray-400 dark:text-gray-500 text-sm">
@@ -100,7 +119,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
   return (
     <div className="flex flex-1 overflow-hidden">
       {/* Document column */}
-      <main className="flex-1 overflow-y-auto">
+      <main ref={mainRef} className="flex-1 overflow-y-auto">
         {/* Suppress native iOS callout so our + Comment button is the only action */}
         <div className="max-w-3xl mx-auto px-4 py-8 pb-64 md:pb-8" style={{ WebkitTouchCallout: "none" } as React.CSSProperties}>
           <MarkdownRenderer
