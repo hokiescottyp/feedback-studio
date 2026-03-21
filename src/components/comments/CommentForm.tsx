@@ -25,6 +25,7 @@ export function CommentForm({
 }: CommentFormProps) {
   const [body, setBody] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -36,6 +37,7 @@ export function CommentForm({
     if (!body.trim()) return;
 
     setSaving(true);
+    setError("");
     try {
       const res = await fetch("/api/comments", {
         method: "POST",
@@ -54,12 +56,14 @@ export function CommentForm({
 
       if (!res.ok) {
         const err = await res.json();
-        alert(err.error ?? "Failed to save comment");
+        setError(err.error ?? "Failed to save comment");
         return;
       }
 
       setBody("");
       onSubmitted();
+    } catch {
+      setError("Network error — please try again");
     } finally {
       setSaving(false);
     }
@@ -82,6 +86,7 @@ export function CommentForm({
         style={{ fontSize: "16px" }} // Prevent iOS auto-zoom
         required
       />
+      {error && <p className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2 justify-end">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           Cancel

@@ -18,9 +18,10 @@ interface DocumentViewerProps {
   path: string;
   ref_: string;
   currentUid: string | null;
+  isOwner?: boolean;
 }
 
-export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerProps) {
+export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: DocumentViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { content, isLoading, error } = useGitHubDoc(repo, path, ref_);
@@ -102,6 +103,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerP
         path={path}
         ref_={ref_}
         currentUid={currentUid}
+        isOwner={isOwner}
         focusedCommentId={focusedCommentId}
         onFocusComment={setFocusedCommentId}
         pendingAnchor={pendingAnchor}
@@ -120,6 +122,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerP
         path={path}
         ref_={ref_}
         currentUid={currentUid}
+        isOwner={isOwner}
         focusedCommentId={focusedCommentId}
         onFocusComment={setFocusedCommentId}
         pendingAnchor={pendingAnchor}

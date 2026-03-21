@@ -81,6 +81,7 @@ function ReviewPageInner() {
 
   const currentUid = session?.githubLogin ?? reviewerName ?? null;
   const isIdentified = !!session || (reviewerName !== null && reviewerName !== "");
+  const isOwner = !!session;
 
   if (!repo || !path) {
     return (
@@ -134,6 +135,7 @@ function ReviewPageInner() {
         path={path}
         ref_={ref_}
         currentUid={isIdentified ? currentUid : null}
+        isOwner={isOwner}
       />
     </div>
   );

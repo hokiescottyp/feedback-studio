@@ -12,6 +12,7 @@ interface CommentThreadProps {
   path: string;
   ref_: string;
   currentUid: string | null;
+  isOwner?: boolean;
   focused: boolean;
   onFocus: () => void;
 }
@@ -36,12 +37,19 @@ export function CommentThread({
   path,
   ref_,
   currentUid,
+  isOwner,
   focused,
   onFocus,
 }: CommentThreadProps) {
   const [showReplyForm, setShowReplyForm] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editBody, setEditBody] = useState(comment.body);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState("");
   const [resolving, setResolving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const isAuthor = currentUid === comment.authorUid;
 
   const handleResolve = async () => {
     setResolving(true);
@@ -61,6 +69,32 @@ export function CommentThread({
       { method: "DELETE" }
     );
     setDeleting(false);
+  };
+
+  const handleEditSave = async () => {
+    if (!editBody.trim() || editBody.trim() === comment.body) {
+      setEditing(false);
+      return;
+    }
+    setEditSaving(true);
+    setEditError("");
+    try {
+      const res = await fetch(`/api/comments/${comment.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commentBody: editBody.trim(), documentId: comment.documentId }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        setEditError(err.error ?? "Failed to save");
+        return;
+      }
+      setEditing(false);
+    } catch {
+      setEditError("Network error — please try again");
+    } finally {
+      setEditSaving(false);
+    }
   };
 
   if (comment.resolved) {
@@ -93,43 +127,92 @@ export function CommentThread({
         <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
       </div>
 
-      {/* Body */}
-      <p className="text-sm text-gray-700 whitespace-pre-wrap">{comment.body}</p>
+      {/* Body or edit form */}
+      {editing ? (
+        <div className="flex flex-col gap-1" onClick={(e) => e.stopPropagation()}>
+          <textarea
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+            rows={3}
+            style={{ fontSize: "16px" }}
+            value={editBody}
+            onChange={(e) => setEditBody(e.target.value)}
+            autoFocus
+          />
+          {editError && <p className="text-xs text-red-600">{editError}</p>}
+          <div className="flex gap-2 justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => { setEditing(false); setEditBody(comment.body); setEditError(""); }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={editSaving || !editBody.trim()}
+              onClick={handleEditSave}
+            >
+              {editSaving ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm text-gray-700 whitespace-pre-wrap">{comment.body}</p>
+      )}
 
       {/* Actions */}
-      <div className="flex gap-2 mt-2">
-        <button
-          className="text-xs text-gray-400 hover:text-blue-600"
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowReplyForm((v) => !v);
-          }}
-        >
-          Reply
-        </button>
-        <button
-          className="text-xs text-gray-400 hover:text-green-600 disabled:opacity-50"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleResolve();
-          }}
-          disabled={resolving}
-        >
-          {resolving ? "Resolving…" : "Resolve"}
-        </button>
-        {currentUid === comment.authorUid && (
+      {!editing && (
+        <div className="flex gap-2 mt-2">
           <button
-            className="text-xs text-gray-400 hover:text-red-600 disabled:opacity-50"
+            className="text-xs text-gray-400 hover:text-blue-600"
             onClick={(e) => {
               e.stopPropagation();
-              handleDelete();
+              setShowReplyForm((v) => !v);
             }}
-            disabled={deleting}
           >
-            Delete
+            Reply
           </button>
-        )}
-      </div>
+          {isOwner && (
+            <button
+              className="text-xs text-gray-400 hover:text-green-600 disabled:opacity-50"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleResolve();
+              }}
+              disabled={resolving}
+            >
+              {resolving ? "Resolving…" : "Resolve"}
+            </button>
+          )}
+          {isAuthor && (
+            <>
+              <button
+                className="text-xs text-gray-400 hover:text-blue-600"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setEditBody(comment.body);
+                  setEditError("");
+                  setEditing(true);
+                }}
+              >
+                Edit
+              </button>
+              <button
+                className="text-xs text-gray-400 hover:text-red-600 disabled:opacity-50"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete();
+                }}
+                disabled={deleting}
+              >
+                {deleting ? "Deleting…" : "Delete"}
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Replies */}
       {replies.length > 0 && (
