@@ -134,6 +134,7 @@ export function MobileBottomSheet({
                   onFocusComment(comment.id);
                   setExpanded(true);
                 }}
+                onCommentSubmitted={onCommentSubmitted}
               />
             ))}
           </div>
