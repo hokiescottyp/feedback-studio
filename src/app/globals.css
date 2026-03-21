@@ -41,6 +41,12 @@ mark[data-comment-id][data-resolved="true"] {
 mark[data-comment-id][data-resolved="true"]:hover {
   background-color: rgba(156, 163, 175, 0.4);
 }
+mark[data-comment-id][data-resolved="true"][data-focused="true"] {
+  background-color: rgba(107, 114, 128, 0.55);
+}
+mark[data-comment-id][data-resolved="true"][data-focused="true"]:hover {
+  background-color: rgba(107, 114, 128, 0.65);
+}
 
 /* Dark mode */
 .dark mark[data-comment-id] {
@@ -65,4 +71,10 @@ mark[data-comment-id][data-resolved="true"]:hover {
 }
 .dark mark[data-comment-id][data-resolved="true"]:hover {
   background-color: rgba(107, 114, 128, 0.32);
+}
+.dark mark[data-comment-id][data-resolved="true"][data-focused="true"] {
+  background-color: rgba(148, 163, 184, 0.5);
+}
+.dark mark[data-comment-id][data-resolved="true"][data-focused="true"]:hover {
+  background-color: rgba(148, 163, 184, 0.62);
 }
