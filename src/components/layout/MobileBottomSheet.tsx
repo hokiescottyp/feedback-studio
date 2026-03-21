@@ -17,6 +17,7 @@ interface MobileBottomSheetProps {
   pendingAnchor?: AnchorData | null;
   onCommentSubmitted?: () => void;
   onCommentCancel?: () => void;
+  onCommentDeleted?: (id: string) => void;
 }
 
 export function MobileBottomSheet({
@@ -31,6 +32,7 @@ export function MobileBottomSheet({
   pendingAnchor,
   onCommentSubmitted,
   onCommentCancel,
+  onCommentDeleted,
 }: MobileBottomSheetProps) {
   const [expanded, setExpanded] = useState(false);
   const [keyboardOffset, setKeyboardOffset] = useState(0);
@@ -135,6 +137,7 @@ export function MobileBottomSheet({
                   setExpanded(true);
                 }}
                 onCommentSubmitted={onCommentSubmitted}
+                onCommentDeleted={onCommentDeleted}
               />
             ))}
           </div>

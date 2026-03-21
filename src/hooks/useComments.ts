@@ -22,5 +22,10 @@ export function useComments(_documentId: string | null, repo?: string, path?: st
     isLoading,
     error: error?.message ?? null,
     refresh: mutate,
+    removeComment: (id: string) =>
+      mutate(
+        (prev) => prev ? { comments: prev.comments.filter((c) => c.id !== id) } : prev,
+        { revalidate: false }
+      ),
   };
 }

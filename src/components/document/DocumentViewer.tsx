@@ -24,7 +24,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { content, isLoading, error } = useGitHubDoc(repo, path, ref_);
-  const { comments, refresh: refreshComments } = useComments(null, repo, path, ref_);
+  const { comments, refresh: refreshComments, removeComment } = useComments(null, repo, path, ref_);
 
   const { anchor, rect, clear: clearSelection } = useTextSelection(containerRef);
 
@@ -107,6 +107,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
           setPendingAnchor(null);
           clearSelection();
         }}
+        onCommentDeleted={(id) => removeComment(id)}
       />
 
       {/* Mobile bottom sheet — hosts the new comment form above the keyboard */}
@@ -126,6 +127,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
           setPendingAnchor(null);
           clearSelection();
         }}
+        onCommentDeleted={(id) => removeComment(id)}
       />
 
       {/* Selection popover */}
