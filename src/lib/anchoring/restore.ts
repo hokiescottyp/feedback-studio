@@ -1,4 +1,4 @@
-import type { Comment } from "@/types";
+import type { Comment, AnchorData } from "@/types";
 
 /**
  * Removes all existing highlight marks and re-injects them based on
@@ -7,7 +7,11 @@ import type { Comment } from "@/types";
  * Processes nodes in reverse order so earlier DOM positions are not
  * invalidated when later text nodes are split.
  */
-export function applyHighlights(container: HTMLElement, comments: Comment[]): void {
+export function applyHighlights(
+  container: HTMLElement,
+  comments: Comment[],
+  pendingAnchor?: AnchorData | null
+): void {
   // Remove all existing highlights (unwrap <mark> elements)
   container.querySelectorAll("mark[data-comment-id]").forEach((mark) => {
     const parent = mark.parentNode!;
@@ -22,11 +26,31 @@ export function applyHighlights(container: HTMLElement, comments: Comment[]): vo
       highlightComment(container, comment);
     }
   }
+
+  // Apply a temporary blue highlight for the in-progress comment
+  if (pendingAnchor?.anchorText) {
+    highlightAnchor(container, pendingAnchor, "__pending__", "bg-blue-200 rounded-sm");
+  }
 }
 
 function highlightComment(container: HTMLElement, comment: Comment): void {
   const { anchorText, anchorBefore, anchorAfter, id } = comment;
   if (!anchorText || !id) return;
+  highlightAnchor(
+    container,
+    { anchorText, anchorBefore, anchorAfter },
+    id,
+    "bg-yellow-200 cursor-pointer rounded-sm transition-colors hover:bg-yellow-300"
+  );
+}
+
+function highlightAnchor(
+  container: HTMLElement,
+  anchor: { anchorText: string; anchorBefore: string; anchorAfter: string },
+  commentId: string,
+  className: string
+): void {
+  const { anchorText, anchorBefore, anchorAfter } = anchor;
 
   // Build flat text map
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
@@ -77,9 +101,8 @@ function highlightComment(container: HTMLElement, comment: Comment): void {
     const after = text.slice(localEnd);
 
     const mark = document.createElement("mark");
-    mark.dataset.commentId = id;
-    mark.className =
-      "bg-yellow-200 cursor-pointer rounded-sm transition-colors hover:bg-yellow-300";
+    mark.dataset.commentId = commentId;
+    mark.className = className;
     mark.textContent = highlighted;
 
     const parent = node.parentNode!;

@@ -36,7 +36,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid }: DocumentViewerP
   const [showCommentForm, setShowCommentForm] = useState(false);
   const [focusedCommentId, setFocusedCommentId] = useState<string | null>(null);
 
-  useHighlights(containerRef, comments, content);
+  useHighlights(containerRef, comments, content, showCommentForm ? anchor : null);
 
   const handleAddComment = () => {
     if (!currentUid) {

@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, RefObject } from "react";
 import { applyHighlights } from "@/lib/anchoring/restore";
-import type { Comment } from "@/types";
+import type { Comment, AnchorData } from "@/types";
 
 /**
  * Applies highlight <mark> spans to the document container after every render.
@@ -11,10 +11,11 @@ import type { Comment } from "@/types";
 export function useHighlights(
   containerRef: RefObject<HTMLElement>,
   comments: Comment[],
-  content: string | null
+  content: string | null,
+  pendingAnchor?: AnchorData | null
 ) {
   useLayoutEffect(() => {
     if (!containerRef.current || !content) return;
-    applyHighlights(containerRef.current, comments);
-  }, [containerRef, comments, content]);
+    applyHighlights(containerRef.current, comments, pendingAnchor);
+  }, [containerRef, comments, content, pendingAnchor]);
 }
