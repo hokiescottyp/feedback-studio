@@ -8,7 +8,7 @@ import {
   orderBy,
   Timestamp,
 } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { getDb } from "@/lib/firebase";
 import type { Comment } from "@/types";
 
 function toComment(id: string, data: Record<string, unknown>): Comment {
@@ -49,7 +49,7 @@ export function useComments(documentId: string | null) {
 
     setIsLoading(true);
 
-    const commentsRef = collection(db, "documents", documentId, "comments");
+    const commentsRef = collection(getDb(), "documents", documentId, "comments");
     const q = query(commentsRef, orderBy("createdAt", "asc"));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
