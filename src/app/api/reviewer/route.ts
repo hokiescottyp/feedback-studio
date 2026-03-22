@@ -13,9 +13,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "idToken is required" }, { status: 400 });
     }
 
-    // Verify the Firebase anonymous auth token
-    const decoded = await adminAuth.verifyIdToken(idToken);
-    const uid = decoded.uid;
+    // Verify the Firebase anonymous auth token (ensures the client has a valid
+    // Firebase session, but we don't use its uid — we derive a stable uid from
+    // the display name so the same name always maps to the same identity).
+    await adminAuth.verifyIdToken(idToken);
+    const uid = `name:${displayName.trim().toLowerCase()}`;
 
     // Issue our own signed reviewer session cookie
     const token = await signReviewerToken({ uid, displayName: displayName.trim() });
