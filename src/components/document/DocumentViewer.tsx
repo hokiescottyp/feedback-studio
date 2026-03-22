@@ -3,6 +3,7 @@
 import { useRef, useState, useMemo, useEffect } from "react";
 import React from "react";
 import { parseEmbeddedComments } from "@/lib/parse-embedded-comments";
+import type { Comment } from "@/types";
 import { useGitHubDoc } from "@/hooks/useGitHubDoc";
 import { useComments } from "@/hooks/useComments";
 import { useTextSelection } from "@/hooks/useTextSelection";
@@ -62,10 +63,10 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
           return bare !== -1 ? bare : Infinity;
         };
         const roots = comments
-          .filter((c) => !c.parentId)
+          .filter((c: Comment) => !c.parentId)
           .slice()
-          .sort((a, b) => getPos(a.anchorBefore, a.anchorText) - getPos(b.anchorBefore, b.anchorText));
-        const replies = comments.filter((c) => !!c.parentId);
+          .sort((a: Comment, b: Comment) => getPos(a.anchorBefore, a.anchorText) - getPos(b.anchorBefore, b.anchorText));
+        const replies = comments.filter((c: Comment) => !!c.parentId);
         return [...roots, ...replies];
       })()
     : comments;
