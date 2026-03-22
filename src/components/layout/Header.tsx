@@ -98,7 +98,9 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
 
       {/* Right: actions */}
       <div className="flex items-center gap-2 shrink-0">
-        <ThemeToggle />
+        <div className="hidden sm:block">
+          <ThemeToggle />
+        </div>
 
         {displayName && (
           <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:block">
@@ -142,7 +144,7 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
               onClick={() => setShowExportMenu((v) => !v)}
               disabled={exporting}
             >
-              {exporting ? "Saving…" : "Save to GitHub"}
+              {exporting ? "Saving…" : <><span className="sm:hidden">Save</span><span className="hidden sm:inline">Save to GitHub</span></>}
             </Button>
             {showExportMenu && (
               <div className="absolute right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 w-44 z-50">
@@ -169,7 +171,8 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
           </Button>
         ) : (
           <Button variant="secondary" size="sm" onClick={() => signIn("github")}>
-            Sign in with GitHub
+            <span className="sm:hidden">Sign in</span>
+            <span className="hidden sm:inline">Sign in with GitHub</span>
           </Button>
         )}
       </div>
