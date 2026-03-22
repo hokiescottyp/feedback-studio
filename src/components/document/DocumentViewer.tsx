@@ -7,6 +7,7 @@ import { useGitHubDoc } from "@/hooks/useGitHubDoc";
 import { useComments } from "@/hooks/useComments";
 import { useTextSelection } from "@/hooks/useTextSelection";
 import { useHighlights } from "@/hooks/useHighlights";
+import { stripExistingComments } from "@/lib/exportFormat";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { SelectionPopover } from "./SelectionPopover";
 import { CommentsSidebar } from "@/components/comments/CommentsSidebar";
@@ -23,6 +24,7 @@ interface DocumentViewerProps {
 
 export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: DocumentViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   const { content, sha, isLoading, error } = useGitHubDoc(repo, path, ref_);
 
@@ -97,6 +99,41 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
     setFocusedCommentId(commentId);
   };
 
+  // Strip the embedded Review Comments section so it never renders in the document body
+  const displayContent = content ? stripExistingComments(content) : null;
+
+  // When the document loads with an embedded comments section, import those comments into
+  // Firestore (best-effort, silent on error, deduplication handled server-side).
+  useEffect(() => {
+    if (!content?.includes("<!-- REVIEW COMMENTS")) return;
+    fetch("/api/import-comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repo, path, ref: ref_, content }),
+    })
+      .then((r) => r.json())
+      .then(({ imported }: { imported: number }) => { if (imported > 0) refreshComments(); })
+      .catch(() => {});
+  }, [content]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // When a sidebar comment is focused, scroll its highlight into the top half of the doc
+  useEffect(() => {
+    if (!focusedCommentId || !mainRef.current || !containerRef.current) return;
+    const mark = containerRef.current.querySelector<HTMLElement>(
+      `mark[data-comment-id="${focusedCommentId}"]`
+    );
+    if (!mark) return;
+    const mainEl = mainRef.current;
+    const markTop = mark.getBoundingClientRect().top - mainEl.getBoundingClientRect().top;
+    // Already visible in the top half — nothing to do
+    if (markTop >= 0 && markTop < mainEl.clientHeight * 0.5) return;
+    // Scroll so the mark sits ~25% from the top of the viewport
+    mainEl.scrollTo({
+      top: mainEl.scrollTop + markTop - mainEl.clientHeight * 0.25,
+      behavior: "smooth",
+    });
+  }, [focusedCommentId]);
+
   if (isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center text-gray-400 dark:text-gray-500 text-sm">
@@ -116,17 +153,17 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
     );
   }
 
-  if (!content) return null;
+  if (!content || !displayContent) return null;
 
   return (
     <div className="flex flex-1 overflow-hidden">
       {/* Document column */}
-      <main className="flex-1 overflow-y-auto">
+      <main ref={mainRef} className="flex-1 overflow-y-auto">
         {/* Suppress native iOS callout so our + Comment button is the only action */}
         <div className="max-w-3xl mx-auto px-4 py-8 pb-64 md:pb-8" style={{ WebkitTouchCallout: "none" } as React.CSSProperties}>
           <MarkdownRenderer
             ref={containerRef}
-            content={content}
+            content={displayContent}
             onHighlightClick={handleHighlightClick}
           />
         </div>

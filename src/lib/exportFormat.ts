@@ -1,6 +1,18 @@
 import type { Comment } from "@/types";
 
 /**
+ * Strips a previously-written Review Comments block from file content,
+ * so re-saving doesn't accumulate duplicate sections.
+ */
+export function stripExistingComments(content: string): string {
+  const marker = "<!-- REVIEW COMMENTS";
+  const idx = content.indexOf(marker);
+  if (idx === -1) return content;
+  // Also remove the preceding divider + blank lines
+  return content.slice(0, idx).replace(/[\n\r]+---[\n\r]*$/, "").trimEnd();
+}
+
+/**
  * Builds the annotated markdown file that gets written back to GitHub.
  *
  * Format: original content unchanged above a divider, then a clearly
@@ -13,12 +25,15 @@ export function buildAnnotatedMarkdown(
 ): string {
   const unresolvedComments = comments.filter((c) => !c.resolved && !c.parentId);
 
+  // Strip any previously written review-comments block first
+  const cleanContent = stripExistingComments(originalContent);
+
   if (unresolvedComments.length === 0) {
-    return originalContent;
+    return cleanContent;
   }
 
   const lines: string[] = [
-    originalContent.trimEnd(),
+    cleanContent,
     "",
     "---",
     "",
