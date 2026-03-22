@@ -13,7 +13,8 @@ export function generateMetadata({ searchParams }: Props): Metadata {
     return { title: "GitHub Markdown Review" };
   }
   const filename = path.split("/").pop() ?? path;
-  const title = `${filename} · ${repo}`;
+  const [owner, repoName] = repo.split("/");
+  const title = `Markdown Docs: ${owner} wants your comments on: [${repoName}] ${filename}`;
   return {
     title,
     openGraph: {
