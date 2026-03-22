@@ -10,7 +10,7 @@ export function buildCommentTree(comments: Comment[]): CommentNode[] {
 
   const roots: CommentNode[] = [];
 
-  for (const node of nodeMap.values()) {
+  for (const node of Array.from(nodeMap.values())) {
     const { parentId } = node.comment;
     if (!parentId) {
       roots.push(node);
