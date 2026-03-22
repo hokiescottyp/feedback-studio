@@ -33,16 +33,16 @@ export async function POST(req: NextRequest) {
     if (storedSha === fileSha) {
       const snapshot = await docRef.collection("comments").orderBy("createdAt", "asc").get();
       return NextResponse.json({
-        comments: snapshot.docs.map((d) => toComment(d.id, d.data() as DocData)),
+        comments: snapshot.docs.map((d: { id: string; data: () => DocData }) => toComment(d.id, d.data())),
         documentId,
       });
     }
 
     // Fetch existing DB comments
     const existingSnapshot = await docRef.collection("comments").get();
-    const existing = existingSnapshot.docs.map((d) => ({
+    const existing = existingSnapshot.docs.map((d: { id: string; data: () => DocData }) => ({
       id: d.id,
-      ...(d.data() as DocData),
+      ...d.data(),
     }));
 
     const batch = adminDb.batch();
@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
 
     const updated = await docRef.collection("comments").orderBy("createdAt", "asc").get();
     return NextResponse.json({
-      comments: updated.docs.map((d) => toComment(d.id, d.data() as DocData)),
+      comments: updated.docs.map((d: { id: string; data: () => DocData }) => toComment(d.id, d.data())),
       documentId,
     });
   } catch (err) {

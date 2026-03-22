@@ -40,7 +40,9 @@ export async function GET(req: NextRequest) {
         const staleSnapshot = await docRef.collection("comments").get();
         if (!staleSnapshot.empty) {
           const batch = adminDb.batch();
-          staleSnapshot.docs.forEach((d) => batch.delete(d.ref));
+          staleSnapshot.docs.forEach((d: { id: string }) =>
+            batch.delete(docRef.collection("comments").doc(d.id))
+          );
           await batch.commit();
         }
         await docRef.set({ fileSha }, { merge: true });
