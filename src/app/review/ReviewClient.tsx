@@ -19,6 +19,7 @@ function ReviewPageInner() {
 
   // Reviewer state: null = unknown, "" = needs name, "Name" = identified
   const [reviewerName, setReviewerName] = useState<string | null>(null);
+  const [reviewerUid, setReviewerUid] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [nameError, setNameError] = useState("");
@@ -39,6 +40,7 @@ function ReviewPageInner() {
       .then((data) => {
         if (data?.displayName) {
           setReviewerName(data.displayName);
+          setReviewerUid(data.uid ?? null);
         } else {
           setReviewerName(""); // needs name entry
         }
@@ -68,7 +70,9 @@ function ReviewPageInner() {
         return;
       }
 
+      const data = await res.json();
       setReviewerName(nameInput.trim());
+      setReviewerUid(data.uid ?? null);
     } catch (err) {
       setNameError("Something went wrong. Please try again.");
     } finally {
@@ -76,7 +80,7 @@ function ReviewPageInner() {
     }
   };
 
-  const currentUid = session?.githubLogin ?? reviewerName ?? null;
+  const currentUid = session?.githubLogin ?? reviewerUid ?? null;
   const isIdentified = !!session || (reviewerName !== null && reviewerName !== "");
   const isOwner = !!session;
 

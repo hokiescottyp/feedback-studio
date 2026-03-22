@@ -34,6 +34,133 @@ function formatDate(iso: string) {
   }
 }
 
+interface ReplyItemProps {
+  reply: Comment;
+  currentUid: string | null;
+  onReply: (replyingTo: string) => void;
+  onDeleted?: (id: string) => void;
+  onUpdated?: (id: string, body: string) => void;
+}
+
+function ReplyItem({ reply, currentUid, onReply, onDeleted, onUpdated }: ReplyItemProps) {
+  const [editing, setEditing] = useState(false);
+  const [editBody, setEditBody] = useState(reply.body);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  const isAuthor = currentUid === reply.authorUid;
+
+  const handleEditSave = async () => {
+    if (!editBody.trim() || editBody.trim() === reply.body) {
+      setEditing(false);
+      return;
+    }
+    setEditSaving(true);
+    setEditError("");
+    try {
+      const res = await fetch(`/api/comments/${reply.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commentBody: editBody.trim(), documentId: reply.documentId }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        setEditError(err.error ?? "Failed to save");
+        return;
+      }
+      onUpdated?.(reply.id, editBody.trim());
+      setEditing(false);
+    } catch {
+      setEditError("Network error — please try again");
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!confirm("Delete this reply?")) return;
+    setDeleting(true);
+    const res = await fetch(
+      `/api/comments/${reply.id}?documentId=${encodeURIComponent(reply.documentId)}`,
+      { method: "DELETE" }
+    );
+    setDeleting(false);
+    if (res.ok) onDeleted?.(reply.id);
+  };
+
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{reply.authorName}</span>
+        <span className="text-xs text-gray-400 dark:text-gray-500">{formatDate(reply.createdAt)}</span>
+      </div>
+
+      {editing ? (
+        <div className="flex flex-col gap-1 mt-1">
+          <textarea
+            className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            rows={2}
+            style={{ fontSize: "16px" }}
+            value={editBody}
+            onChange={(e) => setEditBody(e.target.value)}
+            autoFocus
+          />
+          {editError && <p className="text-xs text-red-600">{editError}</p>}
+          <div className="flex gap-2 justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => { setEditing(false); setEditBody(reply.body); setEditError(""); }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={editSaving || !editBody.trim()}
+              onClick={handleEditSave}
+            >
+              {editSaving ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{reply.body}</p>
+      )}
+
+      {!editing && (
+        <div className="flex gap-2 mt-1">
+          <button
+            className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
+            onClick={() => onReply(reply.authorName)}
+          >
+            Reply
+          </button>
+          {isAuthor && (
+            <>
+              <button
+                className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
+                onClick={() => { setEditBody(reply.body); setEditError(""); setEditing(true); }}
+              >
+                Edit
+              </button>
+              <button
+                className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                {deleting ? "Deleting…" : "Delete"}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CommentThread({
   comment,
   replies,
@@ -50,6 +177,8 @@ export function CommentThread({
   onCommentResolved,
 }: CommentThreadProps) {
   const [showReplyForm, setShowReplyForm] = useState(false);
+  // replyingToName stores the @mention prefix when replying to a specific reply
+  const [replyingToName, setReplyingToName] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editBody, setEditBody] = useState(comment.body);
   const [editSaving, setEditSaving] = useState(false);
@@ -106,6 +235,11 @@ export function CommentThread({
     } finally {
       setEditSaving(false);
     }
+  };
+
+  const handleReplyToReply = (authorName: string) => {
+    setReplyingToName(authorName);
+    setShowReplyForm(true);
   };
 
   const cardClass = `border rounded-lg p-3 transition-colors cursor-pointer ${
@@ -201,6 +335,7 @@ export function CommentThread({
                 className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
                 onClick={(e) => {
                   e.stopPropagation();
+                  setReplyingToName(null);
                   setShowReplyForm((v) => !v);
                 }}
               >
@@ -244,15 +379,16 @@ export function CommentThread({
 
       {/* Replies */}
       {replies.length > 0 && (
-        <div className="mt-3 pl-3 border-l-2 border-gray-200 dark:border-gray-700 flex flex-col gap-2">
+        <div className="mt-3 pl-3 border-l-2 border-gray-200 dark:border-gray-700 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
           {replies.map((r) => (
-            <div key={r.id}>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{r.authorName}</span>
-                <span className="text-xs text-gray-400 dark:text-gray-500">{formatDate(r.createdAt)}</span>
-              </div>
-              <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{r.body}</p>
-            </div>
+            <ReplyItem
+              key={r.id}
+              reply={r}
+              currentUid={currentUid}
+              onReply={handleReplyToReply}
+              onDeleted={onCommentDeleted}
+              onUpdated={onCommentUpdated}
+            />
           ))}
         </div>
       )}
@@ -266,8 +402,9 @@ export function CommentThread({
             path={path}
             ref_={ref_}
             parentId={comment.id}
-            onSubmitted={() => { setShowReplyForm(false); onCommentSubmitted?.(); }}
-            onCancel={() => setShowReplyForm(false)}
+            initialBody={replyingToName ? `@${replyingToName} ` : undefined}
+            onSubmitted={() => { setShowReplyForm(false); setReplyingToName(null); onCommentSubmitted?.(); }}
+            onCancel={() => { setShowReplyForm(false); setReplyingToName(null); }}
           />
         </div>
       )}
