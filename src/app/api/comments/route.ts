@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
   const repo = searchParams.get("repo");
   const path = searchParams.get("path");
   const ref = searchParams.get("ref") ?? "HEAD";
+  const fileSha = searchParams.get("fileSha") ?? null;
 
   if (!repo || !path) {
     return NextResponse.json({ error: "repo and path are required" }, { status: 400 });
@@ -50,11 +51,33 @@ export async function GET(req: NextRequest) {
   }
 
   const documentId = makeDocumentId(parsed.owner, parsed.name, path, ref);
-  const commentsRef = adminDb
-    .collection("documents")
-    .doc(documentId)
-    .collection("comments");
+  const docRef = adminDb.collection("documents").doc(documentId);
 
+  // If the caller supplies a fileSha and it differs from the stored one,
+  // the file has changed since comments were written (e.g. skill applied feedback).
+  // Delete all comments so the fresh version starts with a clean slate.
+  if (fileSha) {
+    const docSnap = await docRef.get();
+    const storedSha = docSnap.exists ? (docSnap.data()?.fileSha as string | null) : null;
+    if (storedSha && storedSha !== fileSha) {
+      // Delete all comments in a batch
+      const staleSnapshot = await docRef.collection("comments").get();
+      if (!staleSnapshot.empty) {
+        const batch = adminDb.batch();
+        staleSnapshot.docs.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+      }
+      // Update stored SHA
+      await docRef.set({ fileSha }, { merge: true });
+      return NextResponse.json({ comments: [], documentId });
+    }
+    // Record SHA if not yet stored
+    if (!storedSha && docSnap.exists) {
+      await docRef.set({ fileSha }, { merge: true });
+    }
+  }
+
+  const commentsRef = docRef.collection("comments");
   const snapshot = await commentsRef.orderBy("createdAt", "asc").get();
   const comments = snapshot.docs.map((d: { id: string; data: () => DocData }) =>
     toComment(d.id, d.data())

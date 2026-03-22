@@ -9,10 +9,10 @@ const fetcher = (url: string) =>
     return r.json();
   });
 
-export function useComments(_documentId: string | null, repo?: string, path?: string, ref?: string) {
+export function useComments(_documentId: string | null, repo?: string, path?: string, ref?: string, fileSha?: string) {
   const key =
     repo && path
-      ? `/api/comments?repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}&ref=${encodeURIComponent(ref ?? "HEAD")}`
+      ? `/api/comments?repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}&ref=${encodeURIComponent(ref ?? "HEAD")}${fileSha ? `&fileSha=${encodeURIComponent(fileSha)}` : ""}`
       : null;
 
   const { data, error, isLoading, mutate } = useSWR<{ comments: Comment[] }>(key, fetcher);

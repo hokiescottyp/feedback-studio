@@ -23,8 +23,8 @@ interface DocumentViewerProps {
 export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: DocumentViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { content, isLoading, error } = useGitHubDoc(repo, path, ref_);
-  const { comments, refresh: refreshComments, removeComment, updateComment, resolveComment } = useComments(null, repo, path, ref_);
+  const { content, sha, isLoading, error } = useGitHubDoc(repo, path, ref_);
+  const { comments, refresh: refreshComments, removeComment, updateComment, resolveComment } = useComments(null, repo, path, ref_, sha ?? undefined);
 
   // Sort root comments by their position in the document text.
   // Use anchorBefore+anchorText to find the character offset in the raw markdown,
