@@ -111,9 +111,17 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
         {/* Share button */}
         {repo && path && (
           <div className="relative" ref={shareRef}>
-            <Button variant="secondary" size="sm" onClick={() => setShowShare((v) => !v)}>
-              Share
-            </Button>
+            <button
+              onClick={() => setShowShare((v) => !v)}
+              title="Share"
+              className="p-1.5 rounded-md text-gray-500 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800 transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
+              </svg>
+            </button>
             {showShare && (
               <div className="absolute right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg p-4 w-80 z-50">
                 <p className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-2">Share this review link</p>
