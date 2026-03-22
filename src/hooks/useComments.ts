@@ -34,8 +34,20 @@ export function useComments(
     refresh: mutate,
     removeComment: (id: string) =>
       mutate(
-        (prev: SWRData | undefined) =>
-          prev ? { ...prev, comments: prev.comments.filter((c: Comment) => c.id !== id) } : prev,
+        (prev: SWRData | undefined) => {
+          if (!prev) return prev;
+          // Collect all descendant IDs so they're removed from cache too
+          const removed = new Set<string>();
+          const queue = [id];
+          while (queue.length) {
+            const cur = queue.shift()!;
+            removed.add(cur);
+            prev.comments
+              .filter((c: Comment) => c.parentId === cur)
+              .forEach((c: Comment) => queue.push(c.id));
+          }
+          return { ...prev, comments: prev.comments.filter((c: Comment) => !removed.has(c.id)) };
+        },
         { revalidate: false }
       ),
     updateComment: (id: string, body: string) =>

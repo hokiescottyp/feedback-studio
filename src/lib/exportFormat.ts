@@ -1,4 +1,6 @@
 import type { Comment } from "@/types";
+import { buildCommentTree } from "@/lib/buildCommentTree";
+import type { CommentNode } from "@/types";
 
 /**
  * Strips a previously-written Review Comments block from file content,
@@ -12,6 +14,19 @@ export function stripExistingComments(content: string): string {
   return content.slice(0, idx).replace(/[\n\r]+---[\n\r]*$/, "").trimEnd();
 }
 
+/** Render a reply node and its descendants with increasing blockquote depth. */
+function renderReplyLines(node: CommentNode, quotePrefix: string): string[] {
+  const lines: string[] = [];
+  lines.push(
+    `${quotePrefix}**Reply from [${node.comment.authorName}]:** ${node.comment.body}`
+  );
+  lines.push("");
+  for (const child of node.children) {
+    lines.push(...renderReplyLines(child, quotePrefix + "> "));
+  }
+  return lines;
+}
+
 /**
  * Builds the annotated markdown file that gets written back to GitHub.
  *
@@ -23,12 +38,13 @@ export function buildAnnotatedMarkdown(
   comments: Comment[],
   date: string = new Date().toISOString().split("T")[0]
 ): string {
-  const unresolvedComments = comments.filter((c) => !c.resolved && !c.parentId);
+  const tree = buildCommentTree(comments);
+  const unresolvedRoots = tree.filter((n) => !n.comment.resolved);
 
   // Strip any previously written review-comments block first
   const cleanContent = stripExistingComments(originalContent);
 
-  if (unresolvedComments.length === 0) {
+  if (unresolvedRoots.length === 0) {
     return cleanContent;
   }
 
@@ -44,11 +60,11 @@ export function buildAnnotatedMarkdown(
     "",
   ];
 
-  for (const comment of unresolvedComments) {
+  for (const node of unresolvedRoots) {
+    const { comment } = node;
     lines.push(`### [${comment.authorName}] — ${comment.createdAt}`);
 
     if (comment.anchorText) {
-      // Truncate very long anchor text for readability
       const displayAnchor =
         comment.anchorText.length > 120
           ? comment.anchorText.slice(0, 120) + "…"
@@ -60,11 +76,9 @@ export function buildAnnotatedMarkdown(
     lines.push(comment.body);
     lines.push("");
 
-    // Include any replies indented under the parent
-    const replies = comments.filter((c) => c.parentId === comment.id);
-    for (const reply of replies) {
-      lines.push(`> **Reply from [${reply.authorName}]:** ${reply.body}`);
-      lines.push("");
+    // Render nested replies with increasing blockquote depth
+    for (const child of node.children) {
+      lines.push(...renderReplyLines(child, "> "));
     }
 
     lines.push("---");

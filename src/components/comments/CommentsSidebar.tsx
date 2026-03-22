@@ -2,6 +2,7 @@
 
 import { CommentThread } from "./CommentThread";
 import { CommentForm } from "./CommentForm";
+import { buildCommentTree } from "@/lib/buildCommentTree";
 import type { Comment, AnchorData } from "@/types";
 
 interface CommentsSidebarProps {
@@ -37,9 +38,8 @@ export function CommentsSidebar({
   onCommentUpdated,
   onCommentResolved,
 }: CommentsSidebarProps) {
-  const rootComments = comments.filter((c) => !c.parentId);
-  const replies = comments.filter((c) => !!c.parentId);
-  const activeCount = rootComments.filter((c) => !c.resolved).length;
+  const tree = buildCommentTree(comments);
+  const activeCount = tree.filter((n) => !n.comment.resolved).length;
 
   return (
     <aside className="hidden md:flex flex-col w-80 border-l border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 h-full">
@@ -71,25 +71,24 @@ export function CommentsSidebar({
           </div>
         )}
 
-        {rootComments.length === 0 && !pendingAnchor ? (
+        {tree.length === 0 && !pendingAnchor ? (
           <p className="text-sm text-gray-400 dark:text-gray-500 text-center mt-8">
             No comments yet.
             <br />
             Select text to add one.
           </p>
         ) : (
-          rootComments.map((comment) => (
+          tree.map((node) => (
             <CommentThread
-              key={comment.id}
-              comment={comment}
-              replies={replies.filter((r) => r.parentId === comment.id)}
+              key={node.comment.id}
+              node={node}
               repo={repo}
               path={path}
               ref_={ref_}
               currentUid={currentUid}
               isOwner={isOwner}
-              focused={focusedCommentId === comment.id}
-              onFocus={() => onFocusComment(comment.id)}
+              focused={focusedCommentId === node.comment.id}
+              onFocus={() => onFocusComment(node.comment.id)}
               onCommentSubmitted={onCommentSubmitted}
               onCommentDeleted={onCommentDeleted}
               onCommentUpdated={onCommentUpdated}
