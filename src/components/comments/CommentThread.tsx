@@ -238,7 +238,7 @@ export function CommentThread({
                   {resolving ? "Reopening…" : "Reopen"}
                 </button>
               )}
-              {isAuthor && (
+              {(isAuthor || isOwner) && (
                 <button
                   className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
                   onClick={handleDelete}
@@ -269,25 +269,25 @@ export function CommentThread({
                 </button>
               )}
               {isAuthor && (
-                <>
-                  <button
-                    className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
-                    onClick={() => {
-                      setEditBody(comment.body);
-                      setEditError("");
-                      setEditing(true);
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
-                    onClick={handleDelete}
-                    disabled={deleting}
-                  >
-                    {deleting ? "Deleting…" : "Delete"}
-                  </button>
-                </>
+                <button
+                  className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
+                  onClick={() => {
+                    setEditBody(comment.body);
+                    setEditError("");
+                    setEditing(true);
+                  }}
+                >
+                  Edit
+                </button>
+              )}
+              {(isAuthor || isOwner) && (
+                <button
+                  className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                >
+                  {deleting ? "Deleting…" : "Delete"}
+                </button>
               )}
             </>
           )}

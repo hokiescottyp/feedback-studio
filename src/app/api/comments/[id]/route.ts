@@ -72,7 +72,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Comment not found" }, { status: 404 });
   }
 
-  if (snap.data()!.authorUid !== user.uid) {
+  if (snap.data()!.authorUid !== user.uid && !user.isGitHubUser) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
