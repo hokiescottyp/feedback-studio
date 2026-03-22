@@ -149,6 +149,18 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
         <div className="text-center text-red-600">
           <p className="font-semibold">Could not load document</p>
           <p className="text-sm mt-1">{error}</p>
+          {error === "File not found" && (
+            <p className="text-sm mt-3 text-gray-500 dark:text-gray-400">
+              If this is a private repository,{" "}
+              <a
+                href="/api/auth/signin/github"
+                className="text-blue-600 dark:text-blue-400 underline"
+              >
+                sign in with GitHub
+              </a>{" "}
+              to view it.
+            </p>
+          )}
         </div>
       </div>
     );
