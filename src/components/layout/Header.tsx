@@ -166,9 +166,17 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
         )}
 
         {session ? (
-          <Button variant="ghost" size="sm" onClick={() => signOut()}>
-            Sign out
-          </Button>
+          <button
+            onClick={() => signOut()}
+            title="Sign out"
+            className="p-1.5 rounded-md text-gray-500 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800 transition-colors"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </button>
         ) : (
           <Button variant="secondary" size="sm" onClick={() => signIn("github")}>
             <span className="sm:hidden">Sign in</span>
