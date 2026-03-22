@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useMemo, useEffect } from "react";
 import React from "react";
+import { parseEmbeddedComments } from "@/lib/parse-embedded-comments";
 import { useGitHubDoc } from "@/hooks/useGitHubDoc";
 import { useComments } from "@/hooks/useComments";
 import { useTextSelection } from "@/hooks/useTextSelection";
@@ -24,8 +25,27 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { content, sha, isLoading, error } = useGitHubDoc(repo, path, ref_);
-  const hasEmbeddedComments = content != null ? content.includes("<!-- REVIEW COMMENTS") : undefined;
-  const { comments, refresh: refreshComments, removeComment, updateComment, resolveComment } = useComments(null, repo, path, ref_, sha ?? undefined, hasEmbeddedComments);
+
+  const embeddedComments = useMemo(
+    () => (content ? parseEmbeddedComments(content) : []),
+    [content]
+  );
+  const hasEmbeddedComments = content != null ? embeddedComments.length > 0 : undefined;
+
+  const { comments, storedFileSha, refresh: refreshComments, removeComment, updateComment, resolveComment } =
+    useComments(null, repo, path, ref_, sha ?? undefined, hasEmbeddedComments);
+
+  // When the file SHA has changed and embedded comments are present, reconcile
+  // the DB against the embedded section (add new, remove deleted, update changed).
+  useEffect(() => {
+    if (!sha || !content || embeddedComments.length === 0) return;
+    if (sha === storedFileSha) return; // already in sync
+    fetch("/api/comments/reconcile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repo, path, ref: ref_, fileSha: sha, embeddedComments }),
+    }).then(() => refreshComments());
+  }, [sha, storedFileSha]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sort root comments by their position in the document text.
   // Use anchorBefore+anchorText to find the character offset in the raw markdown,
