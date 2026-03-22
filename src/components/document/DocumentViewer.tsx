@@ -24,7 +24,8 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { content, sha, isLoading, error } = useGitHubDoc(repo, path, ref_);
-  const { comments, refresh: refreshComments, removeComment, updateComment, resolveComment } = useComments(null, repo, path, ref_, sha ?? undefined);
+  const hasEmbeddedComments = content != null ? content.includes("<!-- REVIEW COMMENTS") : undefined;
+  const { comments, refresh: refreshComments, removeComment, updateComment, resolveComment } = useComments(null, repo, path, ref_, sha ?? undefined, hasEmbeddedComments);
 
   // Sort root comments by their position in the document text.
   // Use anchorBefore+anchorText to find the character offset in the raw markdown,

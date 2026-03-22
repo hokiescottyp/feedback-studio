@@ -40,6 +40,7 @@ export async function GET(req: NextRequest) {
   const path = searchParams.get("path");
   const ref = searchParams.get("ref") ?? "HEAD";
   const fileSha = searchParams.get("fileSha") ?? null;
+  const hasEmbeddedComments = searchParams.get("hasEmbeddedComments") === "true";
 
   if (!repo || !path) {
     return NextResponse.json({ error: "repo and path are required" }, { status: 400 });
@@ -60,16 +61,21 @@ export async function GET(req: NextRequest) {
     const docSnap = await docRef.get();
     const storedSha = docSnap.exists ? (docSnap.data()?.fileSha as string | null) : null;
     if (storedSha && storedSha !== fileSha) {
-      // Delete all comments in a batch
-      const staleSnapshot = await docRef.collection("comments").get();
-      if (!staleSnapshot.empty) {
-        const batch = adminDb.batch();
-        staleSnapshot.docs.forEach((d) => batch.delete(d.ref));
-        await batch.commit();
+      if (hasEmbeddedComments) {
+        // File was manually edited but still has the REVIEW COMMENTS section —
+        // preserve existing DB comments and just update the stored SHA.
+        await docRef.set({ fileSha }, { merge: true });
+      } else {
+        // Section was removed (e.g. skill applied feedback) — clear stale comments.
+        const staleSnapshot = await docRef.collection("comments").get();
+        if (!staleSnapshot.empty) {
+          const batch = adminDb.batch();
+          staleSnapshot.docs.forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+        await docRef.set({ fileSha }, { merge: true });
+        return NextResponse.json({ comments: [], documentId });
       }
-      // Update stored SHA
-      await docRef.set({ fileSha }, { merge: true });
-      return NextResponse.json({ comments: [], documentId });
     }
     // Record SHA if not yet stored
     if (!storedSha && docSnap.exists) {
