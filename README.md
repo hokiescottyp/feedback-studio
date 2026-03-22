@@ -25,51 +25,6 @@ A markdown review tool for AI-assisted development workflows. Non-technical revi
 - **Styling:** Tailwind CSS + @tailwindcss/typography
 - **Data fetching:** SWR
 
-## Getting Started
-
-### 1. Clone and install
-
-```bash
-git clone https://github.com/hokiescottyp/markdown-docs.git
-cd markdown-docs
-npm install
-```
-
-### 2. Set up environment variables
-
-Copy the example file and fill in the values:
-
-```bash
-cp .env.example .env.local
-```
-
-| Variable | Description |
-|---|---|
-| `NEXTAUTH_URL` | Your app's base URL (e.g. `http://localhost:3000`) |
-| `NEXTAUTH_SECRET` | Random secret — `openssl rand -base64 32` |
-| `GITHUB_CLIENT_ID` | GitHub OAuth app client ID |
-| `GITHUB_CLIENT_SECRET` | GitHub OAuth app client secret |
-| `REVIEWER_JWT_SECRET` | Secret for signing reviewer session cookies — `openssl rand -base64 32` |
-| `NEXT_PUBLIC_FIREBASE_API_KEY` | Firebase project API key |
-| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Firebase auth domain |
-| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Firebase project ID |
-| `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase app ID |
-| `FIREBASE_ADMIN_PROJECT_ID` | Firebase Admin project ID |
-| `FIREBASE_ADMIN_CLIENT_EMAIL` | Firebase Admin service account email |
-| `FIREBASE_ADMIN_PRIVATE_KEY` | Firebase Admin private key |
-
-**GitHub OAuth app** — create one at github.com/settings/developers. Set the callback URL to `{NEXTAUTH_URL}/api/auth/callback/github`. The app requests `repo` and `read:user` scopes.
-
-**Firebase** — create a project at console.firebase.google.com. Enable Firestore and Anonymous Authentication. Download a service account key for the Admin SDK variables.
-
-### 3. Run locally
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
 ## Usage
 
 ### Reviewing a document
@@ -78,6 +33,10 @@ Open [http://localhost:3000](http://localhost:3000).
 2. Select any text in the rendered document — an **Add Comment** button appears
 3. Type your comment and submit; the selected text is highlighted in the document and your comment appears in the sidebar
 4. Click a comment in the sidebar to focus it (the highlight in the document brightens); click the highlight in the document to focus the sidebar card
+5. **Edit** your own comment using the edit action on the comment card
+6. **Reply** to any comment to start a threaded discussion
+7. **Resolve** a comment to mark it as addressed — it collapses with a gray "Resolved" badge and can be reopened at any time
+8. **Delete** your own comment to remove it from the document
 
 ### Exporting comments
 
@@ -111,7 +70,3 @@ src/
     anchoring/            # Text selection serialization and highlight restoration
   types/                  # Shared TypeScript types
 ```
-
-## Deployment
-
-The app is designed for Vercel. Set all environment variables in the Vercel project settings and deploy from the main branch. The GitHub OAuth callback URL should be updated to match your production domain.
