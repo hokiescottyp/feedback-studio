@@ -82,18 +82,32 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
       <div className="flex items-center gap-3 min-w-0">
         <a
           href="/"
-          className="font-semibold text-gray-800 dark:text-gray-100 text-sm shrink-0 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+          title="markdown-docs"
+          className="text-gray-800 dark:text-gray-100 shrink-0 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
         >
-          markdown-docs
+          <svg width="28" height="26" viewBox="0 0 28 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="1" y="1" width="26" height="18" rx="4" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.5"/>
+            <path d="M8 19 L11 24 L14 19" fill="currentColor"/>
+            <text x="14" y="13.5" textAnchor="middle" fontSize="8.5" fontWeight="700" fontFamily="ui-monospace,monospace" fill="currentColor">md</text>
+          </svg>
         </a>
-        {repo && path && (
-          <>
-            <span className="text-gray-300 dark:text-gray-600">/</span>
-            <span className="text-sm text-gray-500 dark:text-gray-400 truncate">
-              {repo}/{path}
-            </span>
-          </>
-        )}
+        {repo && path && (() => {
+          const repoName = repo.split("/").pop() ?? repo;
+          const fileName = (path.split("/").pop() ?? path).replace(/\.md$/i, "");
+          return (
+            <>
+              {/* Mobile: [repo] filename */}
+              <span className="text-sm text-gray-600 dark:text-gray-300 truncate sm:hidden">
+                [{repoName}] {fileName}
+              </span>
+              {/* Desktop: full owner/repo/path */}
+              <span className="text-gray-300 dark:text-gray-600 hidden sm:inline">/</span>
+              <span className="text-sm text-gray-500 dark:text-gray-400 truncate hidden sm:inline">
+                {repo}/{path}
+              </span>
+            </>
+          );
+        })()}
       </div>
 
       {/* Right: actions */}
