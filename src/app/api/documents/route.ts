@@ -30,7 +30,9 @@ export async function GET(req: NextRequest) {
   }
 
   const session = await getServerSession(authOptions);
-  const octokit = makeOctokit(session?.accessToken);
+  // Fall back to a server-side PAT so shared links work for private repos
+  const token = session?.accessToken ?? process.env.GITHUB_SERVER_TOKEN;
+  const octokit = makeOctokit(token);
 
   try {
     const { data } = await octokit.repos.getContent({
