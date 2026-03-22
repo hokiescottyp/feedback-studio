@@ -118,10 +118,26 @@ Format:
 List any comments whose anchor text was not found in the document.
 ```
 
-### 7. Report to user
+### 7. Commit and open a pull request
+
+1. **Create a new branch** named `md-review/[filename-without-extension]-[YYYYMMDD]` (e.g. `md-review/README-20260322`). Always create a fresh branch — never commit directly to `main`.
+2. Stage and commit the updated file and the `feedback_processed_*.md` summary with a descriptive message such as:
+   ```
+   Apply reviewer feedback to [filename]
+
+   - Brief bullet per comment addressed
+   ```
+3. Push the branch with `git push -u origin <branch>`.
+4. Create a pull request using `gh pr create` targeting `main` with:
+   - **Title:** `Apply reviewer feedback to [filename]`
+   - **Body:** the contents of the `feedback_processed_*.md` summary (the comments addressed / unresolved sections)
+5. Capture the PR URL returned by `gh pr create`.
+
+### 8. Report to user
 
 Summarize what was done:
 - How many comments were applied
 - What changes were made (briefly)
 - Path to the `feedback_processed_*.md` summary file
 - Any comments that could not be resolved
+- The PR URL so the user can review and merge

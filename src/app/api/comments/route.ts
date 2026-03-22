@@ -2,43 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { getRequestUser } from "@/lib/get-request-user";
 import { makeDocumentId, parseRepoParam } from "@/lib/document-id";
-import type { Comment } from "@/types";
-
-type DocData = Record<string, unknown>;
-
-function toISOString(v: unknown): string {
-  if (v && typeof v === "object" && "toDate" in v && typeof (v as { toDate: () => Date }).toDate === "function") {
-    return (v as { toDate: () => Date }).toDate().toISOString();
-  }
-  return new Date().toISOString();
-}
-
-function toComment(id: string, data: DocData): Comment {
-  const createdAt = toISOString(data.createdAt);
-  const updatedAt = toISOString(data.updatedAt);
-
-  return {
-    id,
-    documentId: data.documentId as string,
-    authorName: data.authorName as string,
-    authorAvatar: (data.authorAvatar as string) ?? null,
-    authorUid: data.authorUid as string,
-    anchorText: data.anchorText as string,
-    anchorBefore: data.anchorBefore as string,
-    anchorAfter: data.anchorAfter as string,
-    body: data.body as string,
-    parentId: (data.parentId as string) ?? null,
-    resolved: (data.resolved as boolean) ?? false,
-    createdAt,
-    updatedAt,
-  };
-}
+import { toComment, DocData } from "@/lib/comment-record";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const repo = searchParams.get("repo");
   const path = searchParams.get("path");
   const ref = searchParams.get("ref") ?? "HEAD";
+  const fileSha = searchParams.get("fileSha") ?? null;
+  const hasEmbeddedComments = searchParams.get("hasEmbeddedComments") === "true";
 
   if (!repo || !path) {
     return NextResponse.json({ error: "repo and path are required" }, { status: 400 });
@@ -50,17 +22,46 @@ export async function GET(req: NextRequest) {
   }
 
   const documentId = makeDocumentId(parsed.owner, parsed.name, path, ref);
-  const commentsRef = adminDb
-    .collection("documents")
-    .doc(documentId)
-    .collection("comments");
+  const docRef = adminDb.collection("documents").doc(documentId);
 
+  let storedFileSha: string | null = null;
+
+  if (fileSha) {
+    const docSnap = await docRef.get();
+    storedFileSha = docSnap.exists ? ((docSnap.data()?.fileSha as string | null) ?? null) : null;
+
+    if (storedFileSha && storedFileSha !== fileSha) {
+      if (hasEmbeddedComments) {
+        // SHA changed but the REVIEW COMMENTS section is still present —
+        // the client will call /api/comments/reconcile to sync.
+        // Just return current comments; do NOT update storedFileSha here.
+      } else {
+        // Section was removed (skill processed the file) — clear stale comments.
+        const staleSnapshot = await docRef.collection("comments").get();
+        if (!staleSnapshot.empty) {
+          const batch = adminDb.batch();
+          staleSnapshot.docs.forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+        await docRef.set({ fileSha }, { merge: true });
+        return NextResponse.json({ comments: [], documentId, storedFileSha: fileSha });
+      }
+    }
+
+    // Record SHA on first view (no prior SHA stored)
+    if (!storedFileSha && docSnap.exists) {
+      await docRef.set({ fileSha }, { merge: true });
+      storedFileSha = fileSha;
+    }
+  }
+
+  const commentsRef = docRef.collection("comments");
   const snapshot = await commentsRef.orderBy("createdAt", "asc").get();
   const comments = snapshot.docs.map((d: { id: string; data: () => DocData }) =>
     toComment(d.id, d.data())
   );
 
-  return NextResponse.json({ comments, documentId });
+  return NextResponse.json({ comments, documentId, storedFileSha });
 }
 
 export async function POST(req: NextRequest) {
@@ -117,7 +118,7 @@ export async function POST(req: NextRequest) {
 
     const created = await commentRef.get();
     return NextResponse.json(
-      { comment: toComment(commentRef.id, created.data()!) },
+      { comment: toComment(commentRef.id, created.data()! as DocData) },
       { status: 201 }
     );
   } catch (err) {
