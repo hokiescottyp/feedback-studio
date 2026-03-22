@@ -6,6 +6,7 @@ import { useGitHubDoc } from "@/hooks/useGitHubDoc";
 import { useComments } from "@/hooks/useComments";
 import { useTextSelection } from "@/hooks/useTextSelection";
 import { useHighlights } from "@/hooks/useHighlights";
+import { stripExistingComments } from "@/lib/exportFormat";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { SelectionPopover } from "./SelectionPopover";
 import { CommentsSidebar } from "@/components/comments/CommentsSidebar";
@@ -77,6 +78,23 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
     setFocusedCommentId(commentId);
   };
 
+  // Strip the embedded Review Comments section so it never renders in the document body
+  const displayContent = content ? stripExistingComments(content) : null;
+
+  // When the document loads with an embedded comments section, import those comments into
+  // Firestore (best-effort, silent on error, deduplication handled server-side).
+  useEffect(() => {
+    if (!content?.includes("<!-- REVIEW COMMENTS")) return;
+    fetch("/api/import-comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repo, path, ref: ref_, content }),
+    })
+      .then((r) => r.json())
+      .then(({ imported }: { imported: number }) => { if (imported > 0) refreshComments(); })
+      .catch(() => {});
+  }, [content]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // When a sidebar comment is focused, scroll its highlight into the top half of the doc
   useEffect(() => {
     if (!focusedCommentId || !mainRef.current || !containerRef.current) return;
@@ -114,7 +132,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
     );
   }
 
-  if (!content) return null;
+  if (!content || !displayContent) return null;
 
   return (
     <div className="flex flex-1 overflow-hidden">
@@ -124,7 +142,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
         <div className="max-w-3xl mx-auto px-4 py-8 pb-64 md:pb-8" style={{ WebkitTouchCallout: "none" } as React.CSSProperties}>
           <MarkdownRenderer
             ref={containerRef}
-            content={content}
+            content={displayContent}
             onHighlightClick={handleHighlightClick}
           />
         </div>

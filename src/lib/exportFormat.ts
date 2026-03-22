@@ -4,7 +4,7 @@ import type { Comment } from "@/types";
  * Strips a previously-written Review Comments block from file content,
  * so re-saving doesn't accumulate duplicate sections.
  */
-function stripExistingComments(content: string): string {
+export function stripExistingComments(content: string): string {
   const marker = "<!-- REVIEW COMMENTS";
   const idx = content.indexOf(marker);
   if (idx === -1) return content;
