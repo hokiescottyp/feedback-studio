@@ -40,10 +40,15 @@ export async function POST(req: NextRequest) {
 
     // Fetch existing DB comments
     const existingSnapshot = await docRef.collection("comments").get();
-    const existing = existingSnapshot.docs.map((d: { id: string; data: () => DocData }) => ({
-      id: d.id,
-      ...d.data(),
-    }));
+    const existing = existingSnapshot.docs.map((d: { id: string; data: () => DocData }) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        authorName: data.authorName as string,
+        anchorText: data.anchorText as string,
+        body: data.body as string,
+      };
+    });
 
     const batch = adminDb.batch();
     const matchedEmbeddedIndices = new Set<number>();
