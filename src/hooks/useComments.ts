@@ -3,6 +3,8 @@
 import useSWR from "swr";
 import type { Comment } from "@/types";
 
+type SWRData = { comments: Comment[]; storedFileSha: string | null };
+
 const fetcher = (url: string) =>
   fetch(url).then((r) => {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -22,10 +24,7 @@ export function useComments(
       ? `/api/comments?repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}&ref=${encodeURIComponent(ref ?? "HEAD")}${fileSha ? `&fileSha=${encodeURIComponent(fileSha)}` : ""}${hasEmbeddedComments != null ? `&hasEmbeddedComments=${hasEmbeddedComments}` : ""}`
       : null;
 
-  const { data, error, isLoading, mutate } = useSWR<{
-    comments: Comment[];
-    storedFileSha: string | null;
-  }>(key, fetcher);
+  const { data, error, isLoading, mutate } = useSWR<SWRData>(key, fetcher);
 
   return {
     comments: data?.comments ?? [],
@@ -35,22 +34,23 @@ export function useComments(
     refresh: mutate,
     removeComment: (id: string) =>
       mutate(
-        (prev) => prev ? { ...prev, comments: prev.comments.filter((c) => c.id !== id) } : prev,
+        (prev: SWRData | undefined) =>
+          prev ? { ...prev, comments: prev.comments.filter((c: Comment) => c.id !== id) } : prev,
         { revalidate: false }
       ),
     updateComment: (id: string, body: string) =>
       mutate(
-        (prev) =>
+        (prev: SWRData | undefined) =>
           prev
-            ? { ...prev, comments: prev.comments.map((c) => (c.id === id ? { ...c, body } : c)) }
+            ? { ...prev, comments: prev.comments.map((c: Comment) => (c.id === id ? { ...c, body } : c)) }
             : prev,
         { revalidate: false }
       ),
     resolveComment: (id: string, resolved: boolean) =>
       mutate(
-        (prev) =>
+        (prev: SWRData | undefined) =>
           prev
-            ? { ...prev, comments: prev.comments.map((c) => (c.id === id ? { ...c, resolved } : c)) }
+            ? { ...prev, comments: prev.comments.map((c: Comment) => (c.id === id ? { ...c, resolved } : c)) }
             : prev,
         { revalidate: false }
       ),
