@@ -61,12 +61,12 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "documentId is required" }, { status: 400 });
   }
 
-  const commentRef = adminDb
+  const commentsCol = adminDb
     .collection("documents")
     .doc(documentId)
-    .collection("comments")
-    .doc(id);
+    .collection("comments");
 
+  const commentRef = commentsCol.doc(id);
   const snap = await commentRef.get();
   if (!snap.exists) {
     return NextResponse.json({ error: "Comment not found" }, { status: 404 });
@@ -76,6 +76,27 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  await commentRef.delete();
-  return NextResponse.json({ ok: true });
+  // Cascade-delete all descendants (BFS)
+  const toDelete: FirebaseFirestore.DocumentReference[] = [commentRef];
+  const queue: string[] = [id];
+  while (queue.length) {
+    const parentId = queue.shift()!;
+    const childSnaps = await commentsCol.where("parentId", "==", parentId).get();
+    for (const child of childSnaps.docs) {
+      toDelete.push(child.ref);
+      queue.push(child.id);
+    }
+  }
+
+  // Firestore batch supports up to 500 ops; chunk if needed
+  const BATCH_SIZE = 500;
+  for (let i = 0; i < toDelete.length; i += BATCH_SIZE) {
+    const batch = adminDb.batch();
+    for (const ref of toDelete.slice(i, i + BATCH_SIZE)) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+  }
+
+  return NextResponse.json({ ok: true, deleted: toDelete.length });
 }

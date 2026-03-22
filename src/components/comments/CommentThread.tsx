@@ -3,11 +3,22 @@
 import { useState } from "react";
 import { CommentForm } from "./CommentForm";
 import { Button } from "@/components/ui/Button";
-import type { Comment } from "@/types";
+import type { CommentNode } from "@/types";
+
+// Border colors per depth level (lightens as it deepens)
+const DEPTH_BORDER = [
+  "border-gray-200 dark:border-gray-700",
+  "border-blue-200 dark:border-blue-800",
+  "border-purple-200 dark:border-purple-800",
+  "border-green-200 dark:border-green-800",
+];
+
+function depthBorder(depth: number) {
+  return DEPTH_BORDER[Math.min(depth, DEPTH_BORDER.length - 1)];
+}
 
 interface CommentThreadProps {
-  comment: Comment;
-  replies: Comment[];
+  node: CommentNode;
   repo: string;
   path: string;
   ref_: string;
@@ -19,6 +30,10 @@ interface CommentThreadProps {
   onCommentDeleted?: (id: string) => void;
   onCommentUpdated?: (id: string, body: string) => void;
   onCommentResolved?: (id: string, resolved: boolean) => void;
+  /** Internal: nesting depth (0 = root comment) */
+  depth?: number;
+  /** Internal: total descendant count for delete confirmation */
+  allDescendantCount?: number;
 }
 
 function formatDate(iso: string) {
@@ -34,9 +49,12 @@ function formatDate(iso: string) {
   }
 }
 
+function countDescendants(node: CommentNode): number {
+  return node.children.reduce((sum, c) => sum + 1 + countDescendants(c), 0);
+}
+
 export function CommentThread({
-  comment,
-  replies,
+  node,
   repo,
   path,
   ref_,
@@ -48,8 +66,11 @@ export function CommentThread({
   onCommentDeleted,
   onCommentUpdated,
   onCommentResolved,
+  depth = 0,
 }: CommentThreadProps) {
+  const { comment, children } = node;
   const [showReplyForm, setShowReplyForm] = useState(false);
+  const [replyingToName, setReplyingToName] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editBody, setEditBody] = useState(comment.body);
   const [editSaving, setEditSaving] = useState(false);
@@ -58,6 +79,7 @@ export function CommentThread({
   const [deleting, setDeleting] = useState(false);
 
   const isAuthor = currentUid === comment.authorUid;
+  const isRoot = depth === 0;
 
   const handleResolve = async (resolved: boolean) => {
     setResolving(true);
@@ -71,7 +93,12 @@ export function CommentThread({
   };
 
   const handleDelete = async () => {
-    if (!confirm("Delete this comment?")) return;
+    const descendantCount = countDescendants(node);
+    const msg =
+      descendantCount > 0
+        ? `Delete this comment and its ${descendantCount} ${descendantCount === 1 ? "reply" : "replies"}?`
+        : "Delete this comment?";
+    if (!confirm(msg)) return;
     setDeleting(true);
     const res = await fetch(
       `/api/comments/${comment.id}?documentId=${encodeURIComponent(comment.documentId)}`,
@@ -92,7 +119,10 @@ export function CommentThread({
       const res = await fetch(`/api/comments/${comment.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ commentBody: editBody.trim(), documentId: comment.documentId }),
+        body: JSON.stringify({
+          commentBody: editBody.trim(),
+          documentId: comment.documentId,
+        }),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -108,23 +138,33 @@ export function CommentThread({
     }
   };
 
-  const cardClass = `border rounded-lg p-3 transition-colors cursor-pointer ${
-    comment.resolved
-      ? "border-gray-200 dark:border-gray-700 opacity-60"
-      : focused
-        ? "border-stone-400 dark:border-stone-500 bg-stone-100 dark:bg-stone-800/60"
-        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
-  }`;
+  const openReplyForm = (mentionName?: string) => {
+    setReplyingToName(mentionName ?? null);
+    setShowReplyForm(true);
+  };
 
-  return (
-    <div className={cardClass} onClick={onFocus}>
-      {/* Resolved badge */}
-      {comment.resolved && (
-        <p className="text-xs text-green-600 dark:text-green-400 font-medium mb-2">✓ Resolved</p>
+  // Root comment gets card styling; nested replies get indented thread styling
+  const wrapperClass = isRoot
+    ? `border rounded-lg p-3 transition-colors cursor-pointer ${
+        comment.resolved
+          ? "border-gray-200 dark:border-gray-700 opacity-60"
+          : focused
+            ? "border-stone-400 dark:border-stone-500 bg-stone-100 dark:bg-stone-800/60"
+            : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
+      }`
+    : "pt-2";
+
+  const content = (
+    <>
+      {/* Resolved badge (root only) */}
+      {isRoot && comment.resolved && (
+        <p className="text-xs text-green-600 dark:text-green-400 font-medium mb-2">
+          ✓ Resolved
+        </p>
       )}
 
-      {/* Anchor quote */}
-      {comment.anchorText && (
+      {/* Anchor quote (root only) */}
+      {isRoot && comment.anchorText && (
         <p className="text-xs text-gray-500 dark:text-gray-400 italic border-l-2 border-amber-400 pl-2 mb-2 line-clamp-2">
           &ldquo;{comment.anchorText}&rdquo;
         </p>
@@ -132,13 +172,20 @@ export function CommentThread({
 
       {/* Author + time */}
       <div className="flex items-center gap-2 mb-1">
-        <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">{comment.authorName}</span>
-        <span className="text-xs text-gray-400 dark:text-gray-500">{formatDate(comment.createdAt)}</span>
+        <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">
+          {comment.authorName}
+        </span>
+        <span className="text-xs text-gray-400 dark:text-gray-500">
+          {formatDate(comment.createdAt)}
+        </span>
       </div>
 
       {/* Body or edit form */}
       {editing ? (
-        <div className="flex flex-col gap-1" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="flex flex-col gap-1"
+          onClick={(e) => e.stopPropagation()}
+        >
           <textarea
             className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
             rows={3}
@@ -153,7 +200,11 @@ export function CommentThread({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => { setEditing(false); setEditBody(comment.body); setEditError(""); }}
+              onClick={() => {
+                setEditing(false);
+                setEditBody(comment.body);
+                setEditError("");
+              }}
             >
               Cancel
             </Button>
@@ -168,18 +219,20 @@ export function CommentThread({
           </div>
         </div>
       ) : (
-        <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{comment.body}</p>
+        <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+          {comment.body}
+        </p>
       )}
 
       {/* Actions */}
       {!editing && (
-        <div className="flex gap-2 mt-2">
-          {comment.resolved ? (
+        <div className="flex gap-2 mt-2" onClick={(e) => e.stopPropagation()}>
+          {comment.resolved && isRoot ? (
             <>
               {isOwner && (
                 <button
                   className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-50"
-                  onClick={(e) => { e.stopPropagation(); handleResolve(false); }}
+                  onClick={() => handleResolve(false)}
                   disabled={resolving}
                 >
                   {resolving ? "Reopening…" : "Reopen"}
@@ -188,7 +241,7 @@ export function CommentThread({
               {isAuthor && (
                 <button
                   className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
-                  onClick={(e) => { e.stopPropagation(); handleDelete(); }}
+                  onClick={handleDelete}
                   disabled={deleting}
                 >
                   {deleting ? "Deleting…" : "Delete"}
@@ -197,19 +250,19 @@ export function CommentThread({
             </>
           ) : (
             <>
-              <button
-                className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowReplyForm((v) => !v);
-                }}
-              >
-                Reply
-              </button>
-              {isOwner && (
+              {/* Anyone can reply at any depth */}
+              {!comment.resolved && (
+                <button
+                  className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
+                  onClick={() => openReplyForm()}
+                >
+                  Reply
+                </button>
+              )}
+              {isOwner && isRoot && (
                 <button
                   className="text-xs text-gray-400 dark:text-gray-500 hover:text-green-600 dark:hover:text-green-400 disabled:opacity-50"
-                  onClick={(e) => { e.stopPropagation(); handleResolve(true); }}
+                  onClick={() => handleResolve(true)}
                   disabled={resolving}
                 >
                   {resolving ? "Resolving…" : "Resolve"}
@@ -219,8 +272,7 @@ export function CommentThread({
                 <>
                   <button
                     className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    onClick={() => {
                       setEditBody(comment.body);
                       setEditError("");
                       setEditing(true);
@@ -230,7 +282,7 @@ export function CommentThread({
                   </button>
                   <button
                     className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
-                    onClick={(e) => { e.stopPropagation(); handleDelete(); }}
+                    onClick={handleDelete}
                     disabled={deleting}
                   >
                     {deleting ? "Deleting…" : "Delete"}
@@ -242,22 +294,34 @@ export function CommentThread({
         </div>
       )}
 
-      {/* Replies */}
-      {replies.length > 0 && (
-        <div className="mt-3 pl-3 border-l-2 border-gray-200 dark:border-gray-700 flex flex-col gap-2">
-          {replies.map((r) => (
-            <div key={r.id}>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{r.authorName}</span>
-                <span className="text-xs text-gray-400 dark:text-gray-500">{formatDate(r.createdAt)}</span>
-              </div>
-              <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{r.body}</p>
-            </div>
+      {/* Nested children */}
+      {children.length > 0 && (
+        <div
+          className={`mt-3 pl-3 border-l-2 ${depthBorder(depth + 1)} flex flex-col gap-3`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {children.map((childNode) => (
+            <CommentThread
+              key={childNode.comment.id}
+              node={childNode}
+              repo={repo}
+              path={path}
+              ref_={ref_}
+              currentUid={currentUid}
+              isOwner={isOwner}
+              focused={false}
+              onFocus={onFocus}
+              onCommentSubmitted={onCommentSubmitted}
+              onCommentDeleted={onCommentDeleted}
+              onCommentUpdated={onCommentUpdated}
+              onCommentResolved={onCommentResolved}
+              depth={depth + 1}
+            />
           ))}
         </div>
       )}
 
-      {/* Reply form */}
+      {/* Reply form — parentId is THIS comment's id */}
       {showReplyForm && (
         <div className="mt-3" onClick={(e) => e.stopPropagation()}>
           <CommentForm
@@ -266,11 +330,29 @@ export function CommentThread({
             path={path}
             ref_={ref_}
             parentId={comment.id}
-            onSubmitted={() => { setShowReplyForm(false); onCommentSubmitted?.(); }}
-            onCancel={() => setShowReplyForm(false)}
+            initialBody={replyingToName ? `@${replyingToName} ` : undefined}
+            onSubmitted={() => {
+              setShowReplyForm(false);
+              setReplyingToName(null);
+              onCommentSubmitted?.();
+            }}
+            onCancel={() => {
+              setShowReplyForm(false);
+              setReplyingToName(null);
+            }}
           />
         </div>
       )}
-    </div>
+    </>
   );
+
+  if (isRoot) {
+    return (
+      <div className={wrapperClass} onClick={onFocus}>
+        {content}
+      </div>
+    );
+  }
+
+  return <div className={wrapperClass}>{content}</div>;
 }

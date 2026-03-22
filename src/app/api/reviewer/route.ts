@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
     // Issue our own signed reviewer session cookie
     const token = await signReviewerToken({ uid, displayName: displayName.trim() });
 
-    const res = NextResponse.json({ ok: true, displayName: displayName.trim() });
+    const res = NextResponse.json({ ok: true, uid, displayName: displayName.trim() });
     res.cookies.set(REVIEWER_COOKIE, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

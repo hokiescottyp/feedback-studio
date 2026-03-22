@@ -12,5 +12,5 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ displayName: null }, { status: 200 });
   }
-  return NextResponse.json({ displayName: session.displayName });
+  return NextResponse.json({ uid: session.uid, displayName: session.displayName });
 }

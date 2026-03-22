@@ -10,6 +10,7 @@ interface CommentFormProps {
   path: string;
   ref_: string;
   parentId?: string;
+  initialBody?: string;
   onSubmitted: () => void;
   onCancel: () => void;
 }
@@ -20,16 +21,22 @@ export function CommentForm({
   path,
   ref_,
   parentId,
+  initialBody,
   onSubmitted,
   onCancel,
 }: CommentFormProps) {
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(initialBody ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    textareaRef.current?.focus();
+    const el = textareaRef.current;
+    if (!el) return;
+    el.focus();
+    // Place cursor at end (after any initial body like @mention prefix)
+    const len = el.value.length;
+    el.setSelectionRange(len, len);
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {

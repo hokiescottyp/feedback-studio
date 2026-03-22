@@ -21,6 +21,11 @@ export interface Comment {
   updatedAt: string;
 }
 
+export interface CommentNode {
+  comment: Comment;
+  children: CommentNode[];
+}
+
 export interface DocumentMeta {
   id: string;
   repoOwner: string;
