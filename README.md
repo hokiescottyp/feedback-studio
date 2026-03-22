@@ -20,7 +20,7 @@ A markdown review tool for AI-assisted development workflows. Non-technical revi
 - **Framework:** Next.js 14 (App Router, TypeScript)
 - **Comments storage:** Firebase Firestore (via Firebase Admin SDK server-side, Firebase client SDK for anonymous auth)
 - **Auth:** NextAuth v4 (GitHub OAuth for developers) + signed JWT cookies (anonymous reviewers)
-- **GitHub API:** Octokit
+- **GitHub API:** Octokit 
 - **Markdown rendering:** react-markdown + remark-gfm + rehype-slug
 - **Styling:** Tailwind CSS + @tailwindcss/typography
 - **Data fetching:** SWR
