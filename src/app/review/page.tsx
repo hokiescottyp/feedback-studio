@@ -14,7 +14,7 @@ export function generateMetadata({ searchParams }: Props): Metadata {
   }
   const filename = path.split("/").pop() ?? path;
   const [owner, repoName] = repo.split("/");
-  const title = `Markdown Docs: ${owner} wants your comments on: [${repoName}] ${filename}`;
+  const title = `Feedback Studio: ${owner} wants your comments on: [${repoName}] ${filename}`;
   return {
     title,
     openGraph: {
