@@ -253,7 +253,7 @@ export function RepoBrowser({ onClose }: RepoBrowserProps) {
               <div className="px-5 py-8 text-center text-sm text-gray-400">Loading…</div>
             ) : entries.length === 0 ? (
               <div className="px-5 py-8 text-center text-sm text-gray-400">
-                No markdown files found here
+                No markdown or HTML files found here
               </div>
             ) : (
               entries.map((entry) => (

@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
     }
 
     const entries = data
-      .filter((item) => item.type === "dir" || (item.type === "file" && item.name.endsWith(".md")))
+      .filter((item) => item.type === "dir" || (item.type === "file" && (item.name.endsWith(".md") || item.name.endsWith(".html"))))
       .map((item) => ({
         name: item.name,
         path: item.path,
