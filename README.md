@@ -47,6 +47,23 @@ Sign in with GitHub, then click **Save to GitHub**. Choose between:
 
 The exported file preserves the original content above a divider, followed by a structured `## Review Comments` section with each comment attributed to its author, timestamp, anchor quote, and body. Replies are nested. The section is wrapped in HTML comment delimiters so Claude Code can parse it.
 
+### Processing feedback with Claude Code
+
+Once a reviewed file is in your repo, open it in [Claude Code](https://claude.ai/code) and run:
+
+```
+/md-review path/to/filename.reviewed.md
+```
+
+Claude will:
+1. Parse all review comments from the file
+2. Show you a summary of what it found before making any changes
+3. Apply each comment's feedback to the document
+4. Strip the `## Review Comments` section from the output
+5. Commit the changes to a new branch and open a pull request for your review
+
+A `feedback_processed_*.md` summary is written alongside the updated file, recording what was changed and flagging any comments whose anchor text could not be located.
+
 ## Project Structure
 
 ```
