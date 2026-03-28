@@ -8,7 +8,9 @@ import { signInAnonymously } from "firebase/auth";
 import { getClientAuth } from "@/lib/firebase";
 import { Header } from "@/components/layout/Header";
 import { DocumentViewer } from "@/components/document/DocumentViewer";
+import { PrototypeViewer } from "@/components/prototype/PrototypeViewer";
 import { Button } from "@/components/ui/Button";
+import type { RequestUser } from "@/types";
 
 function ReviewPageInner() {
   const searchParams = useSearchParams();
@@ -85,6 +87,18 @@ function ReviewPageInner() {
   const isIdentified = !!session || (reviewerName !== null && reviewerName !== "");
   const isOwner = !!session;
 
+  const fileType = path?.endsWith(".html") ? "html" : "md";
+
+  const requestUser: RequestUser | null = isIdentified
+    ? {
+        uid: currentUid ?? "",
+        displayName: session?.user?.name ?? reviewerName ?? "",
+        avatarUrl: session?.user?.image ?? null,
+        isGitHubUser: isOwner,
+        accessToken: (session as { accessToken?: string } | null)?.accessToken,
+      }
+    : null;
+
   if (!repo || !path) {
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-400 text-sm">
@@ -151,13 +165,22 @@ function ReviewPageInner() {
         </div>
       )}
 
-      <DocumentViewer
-        repo={repo}
-        path={path}
-        ref_={ref_}
-        currentUid={isIdentified ? currentUid : null}
-        isOwner={isOwner}
-      />
+      {fileType === "html" ? (
+        <PrototypeViewer
+          repo={repo}
+          path={path}
+          ref_={ref_}
+          user={requestUser}
+        />
+      ) : (
+        <DocumentViewer
+          repo={repo}
+          path={path}
+          ref_={ref_}
+          currentUid={isIdentified ? currentUid : null}
+          isOwner={isOwner}
+        />
+      )}
     </div>
   );
 }
