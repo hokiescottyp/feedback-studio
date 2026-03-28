@@ -10,6 +10,8 @@ interface Props {
 
 export function PinMarker({ number, xPct, yPct, pending, resolved, focused, onClick }: Props) {
   const baseClasses = "absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow-md transition-all";
+  // pointer-events-auto needed because the pin layer parent has pointer-events-none
+  const pointerClass = onClick ? "pointer-events-auto" : "";
   const colorClasses = pending
     ? "bg-yellow-200 border-2 border-dashed border-yellow-500 text-yellow-700 pin-pending"
     : resolved
@@ -20,7 +22,7 @@ export function PinMarker({ number, xPct, yPct, pending, resolved, focused, onCl
 
   return (
     <div
-      className={`${baseClasses} ${colorClasses}`}
+      className={`${baseClasses} ${colorClasses} ${pointerClass}`}
       style={{ left: `${xPct * 100}%`, top: `${yPct * 100}%` }}
       onClick={onClick}
     >
