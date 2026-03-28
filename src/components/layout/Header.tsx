@@ -20,22 +20,31 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName, onIdentityClic
   const { toast, show: showToast, dismiss: dismissToast } = useToast();
   const [exporting, setExporting] = useState(false);
 
+  const isHtml = path?.endsWith(".html") ?? false;
+
   const handleExport = async () => {
     if (!repo || !path) return;
     setExporting(true);
     try {
+      const body = isHtml
+        ? { repo, path, ref: ref_, fileType: "html", mode: "file" }
+        : { repo, path, ref: ref_, mode: "pr" };
       const res = await fetch("/api/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repo, path, ref: ref_, mode: "pr" }),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok) {
         showToast(data.error ?? "Export failed", "error");
         return;
       }
-      showToast("Pull request opened!", "success");
-      setTimeout(() => window.open(data.url, "_blank"), 500);
+      if (isHtml) {
+        showToast("Feedback saved to GitHub!", "success");
+      } else {
+        showToast("Pull request opened!", "success");
+        setTimeout(() => window.open(data.url, "_blank"), 500);
+      }
     } catch {
       showToast("Export failed", "error");
     } finally {
@@ -80,18 +89,19 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName, onIdentityClic
       <div className="flex items-center gap-3 min-w-0">
         <a
           href="/"
-          title="markdown-docs"
+          title="Feedback Studio"
           className="text-gray-800 dark:text-gray-100 shrink-0 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
         >
-          <svg width="28" height="26" viewBox="0 0 28 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <rect x="1" y="1" width="26" height="18" rx="4" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.5"/>
-            <path d="M8 19 L11 24 L14 19" fill="currentColor"/>
-            <text x="14" y="13.5" textAnchor="middle" fontSize="8.5" fontWeight="700" fontFamily="ui-monospace,monospace" fill="currentColor">md</text>
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="2" y="2" width="22" height="20" rx="4" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeWidth="1.5"/>
+            <path d="M2 18 L8 24 L8 18" fill="currentColor"/>
+            <circle cx="25" cy="25" r="6" fill="currentColor"/>
+            <path d="M22.5 25 L24.2 26.7 L27.5 23.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         </a>
         {repo && path && (() => {
           const repoName = repo.split("/").pop() ?? repo;
-          const fileName = (path.split("/").pop() ?? path).replace(/\.md$/i, "");
+          const fileName = (path.split("/").pop() ?? path).replace(/\.(md|html)$/i, "");
           return (
             <>
               {/* Mobile: [repo] filename */}
@@ -169,7 +179,7 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName, onIdentityClic
         {/* Export button (developer only — needs GitHub session) */}
         {session && repo && path && (
           <Button size="sm" onClick={handleExport} disabled={exporting}>
-            {exporting ? "Saving…" : <><span className="sm:hidden">Save</span><span className="hidden sm:inline">Save to GitHub</span></>}
+            {exporting ? "Saving…" : <><span className="sm:hidden">Save</span><span className="hidden sm:inline">{isHtml ? "Save Feedback to GitHub" : "Save to GitHub"}</span></>}
           </Button>
         )}
 

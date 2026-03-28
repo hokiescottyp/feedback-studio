@@ -34,9 +34,17 @@ export default function HomePage() {
       <div className="w-full max-w-md">
         {/* Hero */}
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">markdown-docs</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-2 text-sm">
-            Review GitHub markdown files with inline comments.
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="text-blue-600 dark:text-blue-400">
+              <rect x="2" y="2" width="22" height="20" rx="4" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeWidth="1.5"/>
+              <path d="M2 18 L8 24 L8 18" fill="currentColor"/>
+              <circle cx="25" cy="25" r="6" fill="currentColor"/>
+              <path d="M22.5 25 L24.2 26.7 L27.5 23.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Feedback Studio</h1>
+          </div>
+          <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">
+            Review markdown docs and HTML prototypes with inline comments.
             <br />
             Save feedback back to GitHub — ready for Claude Code.
           </p>

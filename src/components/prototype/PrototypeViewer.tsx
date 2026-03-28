@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useCallback } from "react";
-import { useSession } from "next-auth/react";
+import { useRef, useState, useCallback } from "react";
 import { useGitHubDoc } from "@/hooks/useGitHubDoc";
 import { usePrototypeComments } from "@/hooks/usePrototypeComments";
 import { PinMarker } from "./PinMarker";
@@ -9,7 +8,6 @@ import { ClickOverlay } from "./ClickOverlay";
 import { ModeToggle } from "./ModeToggle";
 import { PrototypeSidebar } from "./PrototypeSidebar";
 import { PinCommentForm } from "@/components/comments/PinCommentForm";
-import { Button } from "@/components/ui/Button";
 import { makeProtoId } from "@/lib/prototype-id";
 import { parseRepoParam } from "@/lib/prototype-id";
 import type { PinData, PrototypeCommentNode } from "@/types/prototype";
@@ -20,7 +18,6 @@ interface PrototypeViewerProps {
   path: string;
   ref_: string;
   user: RequestUser | null;
-  onExport?: () => void;
 }
 
 /**
@@ -47,9 +44,8 @@ function buildRootThreads(
   return roots;
 }
 
-export function PrototypeViewer({ repo, path, ref_, user, onExport }: PrototypeViewerProps) {
-  const { data: session } = useSession();
-  const isOwner = !!session;
+export function PrototypeViewer({ repo, path, ref_, user }: PrototypeViewerProps) {
+  const isOwner = !!user?.isGitHubUser;
 
   const { content, isLoading, error } = useGitHubDoc(repo, path, ref_);
   const { comments, refresh, removeComment, updateComment, resolveComment } =
@@ -61,9 +57,6 @@ export function PrototypeViewer({ repo, path, ref_, user, onExport }: PrototypeV
   const [pendingPin, setPendingPin] = useState<PinData | null>(null);
   const [focusedCommentId, setFocusedCommentId] = useState<string | null>(null);
   const [focusedPinIndex, setFocusedPinIndex] = useState<number | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
-
   const parsed = parseRepoParam(repo);
   const protoId = parsed
     ? makeProtoId(parsed.owner, parsed.name, path, ref_)
@@ -90,30 +83,6 @@ export function PrototypeViewer({ repo, path, ref_, user, onExport }: PrototypeV
     setPendingPin(pin);
     setMode("browse"); // Exit comment mode while form is open
   }, []);
-
-  const handleExportClick = async () => {
-    if (!repo || !path) return;
-    setExporting(true);
-    setExportError(null);
-    try {
-      const res = await fetch("/api/export", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repo, path, ref: ref_, mode: "file", fileType: "html" }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setExportError(data.error ?? "Export failed");
-        return;
-      }
-      if (data.url) window.open(data.url, "_blank");
-      onExport?.();
-    } catch {
-      setExportError("Export failed — please try again");
-    } finally {
-      setExporting(false);
-    }
-  };
 
   const rootThreads = buildRootThreads(comments);
 
@@ -145,16 +114,7 @@ export function PrototypeViewer({ repo, path, ref_, user, onExport }: PrototypeV
               Click anywhere on the prototype to place a pin
             </span>
           )}
-          <div className="ml-auto flex items-center gap-2">
-            {exportError && (
-              <span className="text-xs text-red-600">{exportError}</span>
-            )}
-            {session && (
-              <Button size="sm" onClick={handleExportClick} disabled={exporting}>
-                {exporting ? "Saving…" : "Save Feedback to GitHub"}
-              </Button>
-            )}
-          </div>
+          <div className="ml-auto" />
         </div>
 
         {/* Scrollable prototype area */}
