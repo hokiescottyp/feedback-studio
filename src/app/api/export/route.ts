@@ -127,16 +127,20 @@ export async function POST(req: NextRequest) {
   const branchName = `review/${basePath.split("/").pop()}-${dateSuffix}-${user.uid.slice(0, 6)}`;
 
   try {
-    // Get default branch SHA
+    // Get default branch name (for fallback)
     const { data: repoData } = await octokit.repos.get({
       owner: parsed.owner,
       repo: parsed.name,
     });
     const defaultBranch = repoData.default_branch;
+
+    // Branch off the ref the document is on so the file already exists
+    // and the PR diff only shows the appended comments, not the whole file.
+    const sourceBranch = ref === "HEAD" ? defaultBranch : ref;
     const { data: refData } = await octokit.git.getRef({
       owner: parsed.owner,
       repo: parsed.name,
-      ref: `heads/${defaultBranch}`,
+      ref: `heads/${sourceBranch}`,
     });
     const baseSha = refData.object.sha;
 
@@ -159,14 +163,14 @@ export async function POST(req: NextRequest) {
       branch: branchName,
     });
 
-    // Open PR
+    // Open PR targeting the source branch so the diff is clean
     const { data: pr } = await octokit.pulls.create({
       owner: parsed.owner,
       repo: parsed.name,
       title: `Review feedback: ${path}`,
       body: `This PR was created by [markdown-docs] and contains inline reviewer comments on \`${path}\`.\n\nFeed \`${outputPath}\` back to Claude Code to act on the feedback.`,
       head: branchName,
-      base: defaultBranch,
+      base: sourceBranch,
     });
 
     return NextResponse.json({ ok: true, url: pr.html_url, path: outputPath });

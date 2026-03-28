@@ -19,27 +19,22 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName, onIdentityClic
   const { data: session } = useSession();
   const { toast, show: showToast, dismiss: dismissToast } = useToast();
   const [exporting, setExporting] = useState(false);
-  const [showExportMenu, setShowExportMenu] = useState(false);
 
-  const handleExport = async (mode: "file" | "pr") => {
+  const handleExport = async () => {
     if (!repo || !path) return;
     setExporting(true);
-    setShowExportMenu(false);
     try {
       const res = await fetch("/api/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repo, path, ref: ref_, mode }),
+        body: JSON.stringify({ repo, path, ref: ref_, mode: "pr" }),
       });
       const data = await res.json();
       if (!res.ok) {
         showToast(data.error ?? "Export failed", "error");
         return;
       }
-      showToast(
-        mode === "file" ? "File saved to GitHub!" : "Pull request opened!",
-        "success"
-      );
+      showToast("Pull request opened!", "success");
       setTimeout(() => window.open(data.url, "_blank"), 500);
     } catch {
       showToast("Export failed", "error");
@@ -173,31 +168,9 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName, onIdentityClic
 
         {/* Export button (developer only — needs GitHub session) */}
         {session && repo && path && (
-          <div className="relative">
-            <Button
-              size="sm"
-              onClick={() => setShowExportMenu((v) => !v)}
-              disabled={exporting}
-            >
-              {exporting ? "Saving…" : <><span className="sm:hidden">Save</span><span className="hidden sm:inline">Save to GitHub</span></>}
-            </Button>
-            {showExportMenu && (
-              <div className="absolute right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 w-44 z-50">
-                <button
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
-                  onClick={() => handleExport("file")}
-                >
-                  Commit file directly
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
-                  onClick={() => handleExport("pr")}
-                >
-                  Open a Pull Request
-                </button>
-              </div>
-            )}
-          </div>
+          <Button size="sm" onClick={handleExport} disabled={exporting}>
+            {exporting ? "Saving…" : <><span className="sm:hidden">Save</span><span className="hidden sm:inline">Save to GitHub</span></>}
+          </Button>
         )}
 
         {session ? (
