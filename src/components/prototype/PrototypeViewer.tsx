@@ -104,19 +104,8 @@ export function PrototypeViewer({ repo, path, ref_, user }: PrototypeViewerProps
 
   return (
     <div className="flex flex-1 overflow-hidden">
-      {/* Left: prototype + controls */}
+      {/* Left: prototype */}
       <div className="flex flex-col flex-1 overflow-hidden">
-        {/* Sticky toolbar */}
-        <div className="flex items-center gap-3 px-4 py-2 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shrink-0">
-          <ModeToggle mode={mode} onToggle={() => setMode(m => m === "browse" ? "comment" : "browse")} />
-          {mode === "comment" && (
-            <span className="text-xs text-gray-400 dark:text-gray-500">
-              Click anywhere on the prototype to place a pin
-            </span>
-          )}
-          <div className="ml-auto" />
-        </div>
-
         {/* Scrollable prototype area */}
         <div className="flex-1 overflow-y-auto relative">
           <div className="relative" style={{ height: iframeHeight }}>
@@ -158,6 +147,13 @@ export function PrototypeViewer({ repo, path, ref_, user }: PrototypeViewerProps
               iframeRef={iframeRef}
               onPinDrop={handlePinDrop}
             />
+          </div>
+
+          {/* Floating mode toggle — bottom-right of scroll container */}
+          <div className="sticky bottom-6 flex justify-end pr-6 pointer-events-none">
+            <div className="pointer-events-auto">
+              <ModeToggle mode={mode} onToggle={() => setMode(m => m === "browse" ? "comment" : "browse")} />
+            </div>
           </div>
         </div>
       </div>
