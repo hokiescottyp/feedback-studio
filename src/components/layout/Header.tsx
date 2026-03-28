@@ -11,9 +11,11 @@ interface HeaderProps {
   path?: string;
   ref_?: string;
   reviewerName?: string;
+  onIdentityClick?: () => void;
+  onSignInClick?: () => void;
 }
 
-export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps) {
+export function Header({ repo, path, ref_ = "HEAD", reviewerName, onIdentityClick, onSignInClick }: HeaderProps) {
   const { data: session } = useSession();
   const { toast, show: showToast, dismiss: dismissToast } = useToast();
   const [exporting, setExporting] = useState(false);
@@ -74,7 +76,8 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
     return () => document.removeEventListener("mousedown", handler);
   }, [showShare]);
 
-  const displayName = session?.user?.name ?? reviewerName;
+  const isViewOnly = !session && reviewerName === "__view_only__";
+  const displayName = session?.user?.name ?? (isViewOnly ? "Viewing only" : reviewerName);
 
   return (
     <header className="sticky top-0 z-30 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-4 h-14 flex items-center justify-between gap-4">
@@ -117,9 +120,19 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
         </div>
 
         {displayName && (
-          <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:block">
-            {displayName}
-          </span>
+          onIdentityClick ? (
+            <button
+              onClick={onIdentityClick}
+              title="Change identity"
+              className={`text-xs text-gray-500 dark:text-gray-400 underline underline-offset-2 hover:text-gray-800 dark:hover:text-gray-200 transition-colors ${isViewOnly ? "block" : "hidden sm:block"}`}
+            >
+              {displayName}
+            </button>
+          ) : (
+            <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:block">
+              {displayName}
+            </span>
+          )
         )}
 
         {/* Share button */}
@@ -200,9 +213,8 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName }: HeaderProps)
             </svg>
           </button>
         ) : (
-          <Button variant="secondary" size="sm" onClick={() => signIn("github")}>
-            <span className="sm:hidden">Sign in</span>
-            <span className="hidden sm:inline">Sign in with GitHub</span>
+          <Button variant="secondary" size="sm" onClick={() => onSignInClick ? onSignInClick() : signIn("github")}>
+            Sign in
           </Button>
         )}
       </div>

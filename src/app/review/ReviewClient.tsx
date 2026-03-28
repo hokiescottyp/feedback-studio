@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useState, useEffect, Suspense } from "react";
+import { signIn } from "next-auth/react";
 import { signInAnonymously } from "firebase/auth";
 import { getClientAuth } from "@/lib/firebase";
 import { Header } from "@/components/layout/Header";
@@ -94,7 +95,14 @@ function ReviewPageInner() {
 
   return (
     <div className="flex flex-col h-screen" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <Header repo={repo} path={path} ref_={ref_} reviewerName={reviewerName ?? undefined} />
+      <Header
+        repo={repo}
+        path={path}
+        ref_={ref_}
+        reviewerName={reviewerName ?? undefined}
+        onIdentityClick={!session && reviewerName === "__view_only__" ? () => setReviewerName("") : undefined}
+        onSignInClick={!session ? () => setReviewerName("") : undefined}
+      />
 
       {/* Name entry modal — shown to unauthenticated visitors */}
       {!session && reviewerName === "" && (
@@ -118,6 +126,18 @@ function ReviewPageInner() {
               {nameError && <p className="text-xs text-red-600">{nameError}</p>}
               <Button type="submit" disabled={savingName || !nameInput.trim()}>
                 {savingName ? "Joining…" : "Start Reviewing"}
+              </Button>
+              <div className="relative flex items-center gap-2 my-1">
+                <div className="flex-1 border-t border-gray-200 dark:border-gray-700" />
+                <span className="text-xs text-gray-400 dark:text-gray-500">or</span>
+                <div className="flex-1 border-t border-gray-200 dark:border-gray-700" />
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => signIn("github")}
+              >
+                Sign in with GitHub
               </Button>
               <Button
                 type="button"
