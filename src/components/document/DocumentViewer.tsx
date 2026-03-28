@@ -21,9 +21,10 @@ interface DocumentViewerProps {
   ref_: string;
   currentUid: string | null;
   isOwner?: boolean;
+  onVersionDetected?: (version: string | null) => void;
 }
 
-export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: DocumentViewerProps) {
+export function DocumentViewer({ repo, path, ref_, currentUid, isOwner, onVersionDetected }: DocumentViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
 
@@ -70,6 +71,15 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner }: Docume
         return [...roots, ...replies];
       })()
     : comments;
+
+  // Extract version from the top of the document and report it to the parent
+  useEffect(() => {
+    if (!onVersionDetected) return;
+    if (!content) return;
+    const top = content.slice(0, 500);
+    const match = top.match(/v\d+(?:\.\d+)*/i);
+    onVersionDetected(match ? match[0].toLowerCase() : null);
+  }, [content]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { anchor, rect, clear: clearSelection } = useTextSelection(containerRef);
 

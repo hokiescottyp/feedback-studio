@@ -10,12 +10,13 @@ interface HeaderProps {
   repo?: string;
   path?: string;
   ref_?: string;
+  docVersion?: string | null;
   reviewerName?: string;
   onIdentityClick?: () => void;
   onSignInClick?: () => void;
 }
 
-export function Header({ repo, path, ref_ = "HEAD", reviewerName, onIdentityClick, onSignInClick }: HeaderProps) {
+export function Header({ repo, path, ref_ = "HEAD", docVersion, reviewerName, onIdentityClick, onSignInClick }: HeaderProps) {
   const { data: session } = useSession();
   const { toast, show: showToast, dismiss: dismissToast } = useToast();
   const [exporting, setExporting] = useState(false);
@@ -102,6 +103,8 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName, onIdentityClic
         {repo && path && (() => {
           const repoName = repo.split("/").pop() ?? repo;
           const fileName = (path.split("/").pop() ?? path).replace(/\.(md|html)$/i, "");
+          const versionMatch = fileName.match(/v\d+(?:\.\d+)*/i);
+          const version = versionMatch ? versionMatch[0].toLowerCase() : (docVersion ?? null);
           return (
             <>
               {/* Mobile: [repo] filename */}
@@ -113,6 +116,11 @@ export function Header({ repo, path, ref_ = "HEAD", reviewerName, onIdentityClic
               <span className="text-sm text-gray-500 dark:text-gray-400 truncate hidden sm:inline">
                 {repo}/{path}
               </span>
+              {version && (
+                <span className="shrink-0 inline-flex items-center rounded-md bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:text-blue-300 ring-1 ring-inset ring-blue-600/20 dark:ring-blue-500/30">
+                  {version}
+                </span>
+              )}
             </>
           );
         })()}

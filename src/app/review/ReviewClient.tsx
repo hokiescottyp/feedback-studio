@@ -22,6 +22,7 @@ function ReviewPageInner() {
 
   // Reviewer state: null = unknown, "" = needs name, "Name" = identified
   const [reviewerName, setReviewerName] = useState<string | null>(null);
+  const [docVersion, setDocVersion] = useState<string | null>(null);
   const [reviewerUid, setReviewerUid] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState("");
   const [savingName, setSavingName] = useState(false);
@@ -113,6 +114,7 @@ function ReviewPageInner() {
         repo={repo}
         path={path}
         ref_={ref_}
+        docVersion={docVersion}
         reviewerName={reviewerName ?? undefined}
         onIdentityClick={!session && reviewerName === "__view_only__" ? () => setReviewerName("") : undefined}
         onSignInClick={!session ? () => setReviewerName("") : undefined}
@@ -179,6 +181,7 @@ function ReviewPageInner() {
           ref_={ref_}
           currentUid={isIdentified ? currentUid : null}
           isOwner={isOwner}
+          onVersionDetected={setDocVersion}
         />
       )}
     </div>
