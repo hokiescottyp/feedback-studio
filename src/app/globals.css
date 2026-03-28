@@ -78,3 +78,12 @@ mark[data-comment-id][data-resolved="true"][data-focused="true"]:hover {
 .dark mark[data-comment-id][data-resolved="true"][data-focused="true"]:hover {
   background-color: rgba(148, 163, 184, 0.62);
 }
+
+/* Pin marker pulse animation for pending pins */
+@keyframes pin-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(234, 179, 8, 0); }
+}
+.pin-pending {
+  animation: pin-pulse 1.5s ease-in-out infinite;
+}

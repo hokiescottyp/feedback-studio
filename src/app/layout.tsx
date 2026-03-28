@@ -5,9 +5,9 @@ import { SessionProvider } from "./ThemeProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "markdown-docs — GitHub Markdown Review",
+  title: "Feedback Studio",
   description:
-    "Annotate GitHub markdown files with inline comments. Save feedback back to GitHub for Claude Code.",
+    "Review markdown docs and HTML prototypes with inline comments. Save feedback back to GitHub for Claude Code.",
 };
 
 export const viewport: Viewport = {
