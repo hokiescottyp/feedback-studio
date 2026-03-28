@@ -81,12 +81,13 @@ Found N review comments:
 
 For each comment:
 1. Locate the `anchor` text in the original content
-2. Understand what change the reviewer is requesting
-3. Apply the change directly to the original content
-4. If the feedback is ambiguous or could be interpreted multiple ways, ask the user before proceeding
-5. If the anchor text is not found in the document, note it as unresolvable and skip
+2. Understand the **intent** behind the reviewer's feedback — not just the literal change at the anchor, but the underlying concern or principle
+3. Apply the change at the anchor location
+4. **Then scan the entire document** for other places where the same issue applies — similar phrasing, inconsistent terminology, contradicting statements, repeated patterns — and apply the spirit of the feedback throughout, even if those locations were not highlighted
+5. If the feedback is ambiguous or could be interpreted multiple ways, ask the user before proceeding
+6. If the anchor text is not found in the document, still consider whether the feedback's intent applies elsewhere in the document; if so, apply it and note the anchor as unlocated
 
-Work through all comments before writing the file.
+Work through all comments before writing the file. After processing all comments, do a final pass to check for any remaining inconsistencies introduced or exposed by the changes.
 
 ### 5. Write the updated document
 
@@ -109,13 +110,16 @@ Format:
 ### 1. [ReviewerName] — timestamp
 **Anchor:** "anchor text"
 **Feedback:** comment body
-**Action taken:** Brief description of what was changed and where.
+**Changes made:**
+- *(at anchor)* Brief description of the change at the highlighted location.
+- *(ripple — Section X)* Brief description of a related change made elsewhere in the document to fulfill the spirit of the feedback.
+- *(ripple — Section Y)* ...
 
 ### 2. ...
 
 ## Unresolved Comments
 
-List any comments whose anchor text was not found in the document.
+List any comments whose anchor text was not found in the document. If the feedback's intent was still applied elsewhere despite the anchor being unlocated, note that here too.
 ```
 
 ### 7. Commit and open a pull request
