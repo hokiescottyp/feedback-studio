@@ -163,8 +163,17 @@ export function CommentThread({
         </p>
       )}
 
-      {/* Anchor quote (root only) */}
-      {isRoot && comment.anchorText && (
+      {/* Anchor — diagram node label or quoted text (root only) */}
+      {isRoot && comment.diagramNodeId && (
+        <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 border-l-2 border-blue-400 pl-2 mb-2 truncate">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0">
+            <rect x="1" y="3" width="10" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M4 6h4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+          </svg>
+          Node: <span className="font-medium text-gray-700 dark:text-gray-300">{comment.diagramNodeLabel || comment.diagramNodeId}</span>
+        </p>
+      )}
+      {isRoot && comment.anchorText && !comment.diagramNodeId && (
         <p className="text-xs text-gray-500 dark:text-gray-400 italic border-l-2 border-amber-400 pl-2 mb-2 line-clamp-2">
           &ldquo;{comment.anchorText}&rdquo;
         </p>
