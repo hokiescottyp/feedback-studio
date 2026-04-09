@@ -174,8 +174,8 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({ comment }, { status: 201 });
     } else {
-      // Markdown comment (existing behavior — untouched)
-      const { anchorText, anchorBefore, anchorAfter } = body;
+      // Markdown comment (and diagram node comments within markdown docs)
+      const { anchorText, anchorBefore, anchorAfter, diagramNodeId, diagramIndex, diagramNodeLabel } = body;
 
       const documentId = makeDocumentId(parsed.owner, parsed.name, path, ref);
 
@@ -202,6 +202,9 @@ export async function POST(req: NextRequest) {
         anchorText: anchorText ?? "",
         anchorBefore: anchorBefore ?? "",
         anchorAfter: anchorAfter ?? "",
+        diagramNodeId: diagramNodeId ?? null,
+        diagramIndex: diagramIndex ?? null,
+        diagramNodeLabel: diagramNodeLabel ?? null,
         body: commentBody.trim(),
         parentId: parentId ?? null,
         resolved: false,

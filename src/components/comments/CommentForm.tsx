@@ -56,6 +56,9 @@ export function CommentForm({
           anchorText: anchor?.anchorText ?? "",
           anchorBefore: anchor?.anchorBefore ?? "",
           anchorAfter: anchor?.anchorAfter ?? "",
+          diagramNodeId: anchor?.diagramNodeId ?? null,
+          diagramIndex: anchor?.diagramIndex ?? null,
+          diagramNodeLabel: anchor?.diagramNodeLabel ?? null,
           commentBody: body,
           parentId: parentId ?? null,
         }),
@@ -84,7 +87,16 @@ export function CommentForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-      {anchor?.anchorText && !parentId && (
+      {!parentId && anchor?.diagramNodeId && (
+        <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 truncate">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0">
+            <rect x="1" y="3" width="10" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M4 6h4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+          </svg>
+          Node: <span className="font-medium text-gray-700 dark:text-gray-300">{anchor.diagramNodeLabel || anchor.diagramNodeId}</span>
+        </p>
+      )}
+      {!parentId && anchor?.anchorText && !anchor.diagramNodeId && (
         <p className="text-xs text-gray-500 dark:text-gray-400 italic truncate">
           On: &ldquo;{anchor.anchorText}&rdquo;
         </p>

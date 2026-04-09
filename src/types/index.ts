@@ -2,6 +2,10 @@ export interface AnchorData {
   anchorText: string;
   anchorBefore: string;
   anchorAfter: string;
+  // Present only for diagram node comments
+  diagramNodeId?: string | null;
+  diagramIndex?: number | null;
+  diagramNodeLabel?: string | null;
 }
 
 export interface Comment {
@@ -17,6 +21,10 @@ export interface Comment {
   parentId: string | null;
   resolved: boolean;
   anchorLost?: boolean;
+  // Present only for diagram node comments
+  diagramNodeId?: string | null;
+  diagramIndex?: number | null;
+  diagramNodeLabel?: string | null;
   createdAt: string; // ISO string
   updatedAt: string;
 }

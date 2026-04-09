@@ -10,9 +10,11 @@
   "dependencies": {
     "@octokit/rest": "^21.0.0",
     "@opentelemetry/api": "^1.9.0",
+    "@panzoom/panzoom": "^4.6.2",
     "firebase": "^10.13.0",
     "firebase-admin": "^12.4.0",
     "jose": "^5.9.6",
+    "mermaid": "^11.14.0",
     "next": "14.2.29",
     "next-auth": "^4.24.7",
     "react": "^18",

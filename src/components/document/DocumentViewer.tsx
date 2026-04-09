@@ -13,6 +13,7 @@ import { MarkdownRenderer } from "./MarkdownRenderer";
 import { SelectionPopover } from "./SelectionPopover";
 import { CommentsSidebar } from "@/components/comments/CommentsSidebar";
 import { MobileBottomSheet } from "@/components/layout/MobileBottomSheet";
+import { ModeToggle } from "@/components/prototype/ModeToggle";
 import type { AnchorData } from "@/types";
 
 interface DocumentViewerProps {
@@ -86,6 +87,7 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner, onVersio
   const [showCommentForm, setShowCommentForm] = useState(false);
   const [pendingAnchor, setPendingAnchor] = useState<AnchorData | null>(null);
   const [focusedCommentId, setFocusedCommentId] = useState<string | null>(null);
+  const [diagramMode, setDiagramMode] = useState<"browse" | "comment">("browse");
 
   useHighlights(containerRef, comments, content, pendingAnchor, focusedCommentId);
 
@@ -112,6 +114,25 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner, onVersio
 
   // Strip the embedded Review Comments section so it never renders in the document body
   const displayContent = content ? stripExistingComments(content) : null;
+
+  // Detect whether this document has any mermaid blocks
+  const hasMermaid = displayContent ? /```mermaid/i.test(displayContent) : false;
+
+  const handleDiagramNodeClick = (diagramIndex: number, nodeId: string, nodeLabel: string) => {
+    if (!currentUid) {
+      alert("Please enter your name first to add comments.");
+      return;
+    }
+    setPendingAnchor({
+      anchorText: "",
+      anchorBefore: "",
+      anchorAfter: "",
+      diagramNodeId: nodeId,
+      diagramIndex,
+      diagramNodeLabel: nodeLabel,
+    });
+    setShowCommentForm(true);
+  };
 
   // When the document loads with an embedded comments section, import those comments into
   // Firestore (best-effort, silent on error, deduplication handled server-side).
@@ -188,6 +209,11 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner, onVersio
             ref={containerRef}
             content={displayContent}
             onHighlightClick={handleHighlightClick}
+            comments={comments}
+            diagramMode={diagramMode}
+            onDiagramNodeClick={handleDiagramNodeClick}
+            onDiagramPinClick={(commentId) => setFocusedCommentId(commentId)}
+            focusedCommentId={focusedCommentId}
           />
         </div>
       </main>
@@ -236,9 +262,21 @@ export function DocumentViewer({ repo, path, ref_, currentUid, isOwner, onVersio
         onCommentResolved={(id, resolved) => resolveComment(id, resolved)}
       />
 
-      {/* Selection popover */}
-      {!showCommentForm && (
+      {/* Selection popover — suppressed in diagram comment mode */}
+      {!showCommentForm && diagramMode === "browse" && (
         <SelectionPopover rect={rect} onAddComment={handleAddComment} />
+      )}
+
+      {/* Diagram comment mode toggle — shown when document contains mermaid blocks */}
+      {hasMermaid && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+          <div className="pointer-events-auto">
+            <ModeToggle
+              mode={diagramMode}
+              onToggle={() => setDiagramMode((m) => (m === "browse" ? "comment" : "browse"))}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

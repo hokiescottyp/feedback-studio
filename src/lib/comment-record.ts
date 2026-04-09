@@ -27,6 +27,9 @@ export function toComment(id: string, data: DocData): Comment {
     body: data.body as string,
     parentId: (data.parentId as string) ?? null,
     resolved: (data.resolved as boolean) ?? false,
+    diagramNodeId: (data.diagramNodeId as string) ?? null,
+    diagramIndex: (data.diagramIndex as number) ?? null,
+    diagramNodeLabel: (data.diagramNodeLabel as string) ?? null,
     createdAt: toISOString(data.createdAt),
     updatedAt: toISOString(data.updatedAt),
   };
